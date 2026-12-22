@@ -7,14 +7,14 @@ No incluye ningún archivo del juego ni partidas: solo el programa (VODKA) y el 
 
 ## Instalar
 
-1. Descarga **`Instalar WISKY.exe`** de la última versión en [Releases](../../releases/latest).
+1. Descarga **[`Instalar WISKY.exe`](https://github.com/noraxrodriguez-cyber/Wisky/raw/descargas/Instalar%20WISKY.exe)** (rama [`descargas`](../../tree/descargas)).
 2. Ábrelo, elige carpeta y pulsa Instalar. Después se abre solo el instalador, que te pide la carpeta del juego y
    descarga lo que falta (de Microsoft, NVIDIA y AMD).
 
 ## Actualizar
 
-Automático: al abrir el lanzador mira si hay una versión nueva aquí. Si la hay, **Herramientas → Actualizar**.
-Cada versión lleva su `WISKY-<versión>.zip` y su SHA-256 en las notas; el lanzador lo comprueba antes de instalar.
+Automático: al abrir el lanzador mira `latest.json` de la rama `descargas`. Si hay una versión nueva, **Herramientas → Actualizar**.
+Cada versión lleva su `WISKY-<versión>.zip` y su SHA-256; el lanzador lo comprueba antes de instalar.
 
 ## Qué lleva
 

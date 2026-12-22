@@ -1,7 +1,7 @@
 
 # ---------------------------------------------------------------------------- actualizaciones solas (WISKY, amigo)
-# Las versiones se publican en GitHub (releases de noraxrodriguez-cyber/Wisky): cada una lleva WISKY-<version>.zip
-# con la carpeta entera y su SHA-256 en las notas. El lanzador mira al abrirse si hay una nueva y la pone con un
+# Las versiones se publican en GitHub (rama 'descargas' de noraxrodriguez-cyber/Wisky): latest.json dice cual es la
+# ultima, donde esta su WISKY-<version>.zip con la carpeta entera y su SHA-256. El lanzador mira al abrirse si hay una nueva y la pone con un
 # boton, sin tocar partidas, ajustes, logs, cache ni el perfilado.
 $repoWisky = 'noraxrodriguez-cyber/Wisky'
 $versionPath = Join-Path $aqui 'version.txt'
@@ -42,11 +42,10 @@ function En-Fondo([scriptblock]$trabajo, [object[]]$argumentos, [scriptblock]$al
 $buscarWisky = {
     param($repo)
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-    $r = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/latest" -TimeoutSec 15 -Headers @{ 'User-Agent' = 'wisky-lanzador' }
-    $zip = $r.assets | Where-Object { $_.name -like 'WISKY-*.zip' } | Select-Object -First 1
-    $sha = if ($r.body -match 'SHA256:\s*([0-9a-fA-F]{64})') { $Matches[1].ToUpperInvariant() } else { '' }
-    [pscustomobject]@{ Tag = [string]$r.tag_name; Fecha = [datetime]$r.published_at; Notas = [string]$r.body
-        Url = [string]$zip.browser_download_url; Tam = [long]$zip.size; Sha = $sha }
+    $u = "https://raw.githubusercontent.com/$repo/descargas/latest.json?t=$([DateTime]::UtcNow.Ticks)"
+    $r = Invoke-RestMethod -Uri $u -TimeoutSec 15 -Headers @{ 'User-Agent' = 'wisky-lanzador'; 'Cache-Control' = 'no-cache' }
+    [pscustomobject]@{ Tag = [string]$r.tag; Fecha = [datetime]$r.fecha; Notas = [string]$r.notas
+        Url = [string]$r.url; Tam = [long]$r.tam; Sha = ([string]$r.sha).ToUpperInvariant() }
 }
 
 $bajarWisky = {

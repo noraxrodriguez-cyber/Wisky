@@ -190,6 +190,22 @@ if ($equipo -eq 'mio') {
   </Border>
 "@
 }
+$extraHerrAmigo = ''
+if ($equipo -eq 'amigo') {
+    $extraHerrAmigo = @"
+  $(Seccion 'INFORMES A TU COLEGA')
+  $(Tarjeta-Inicio)
+    <StackPanel>
+      $(Interruptor 'chkInformes' 'Enviar un informe al terminar cada partida' 'Resumen de la partida y el log, a su canal de Discord, para que pueda ajustarte WISKY')
+      <TextBlock x:Name="infTexto" FontSize="11" Foreground="#8B8EA0" TextWrapping="Wrap" Margin="2,6,0,10"/>
+      <UniformGrid Columns="2" Margin="-4">
+        $(Boton 'bInfPegar' '&#xE77F;' 'Pegar enlace')
+        $(Boton 'bInfEnviar' '&#xE724;' 'Enviar informe ahora')
+      </UniformGrid>
+    </StackPanel>
+  </Border>
+"@
+}
 $pagHerr = @"
 <ScrollViewer x:Name="pagHerr" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
 <StackPanel Margin="0,0,10,0">
@@ -213,6 +229,7 @@ $pagHerr = @"
     </StackPanel>
   </Border>
 $extraHerr
+$extraHerrAmigo
   $(Seccion 'AUTOMÁTICO')
   $(Tarjeta-Inicio)
     <StackPanel>

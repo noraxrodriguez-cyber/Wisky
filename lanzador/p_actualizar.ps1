@@ -110,7 +110,7 @@ function Actualizar-Wisky {
             if (Test-Path $dir) { Remove-Item $dir -Recurse -Force }
             Expand-Archive -LiteralPath $script:zipWisky -DestinationPath $dir -Force
             if (-not (Test-Path (Join-Path $dir 'bin\vodka.exe'))) { throw 'El paquete descargado no está completo.' }
-            $null = robocopy $dir $aqui /E /XF lanzador.ini options.ini game-dir.txt /XD data logs cache copias-partidas perfil /NFL /NDL /NJH /NJS /NP
+            $null = robocopy $dir $aqui /E /XF lanzador.ini options.ini game-dir.txt informes.ini /XD data logs cache copias-partidas perfil /NFL /NDL /NJH /NJS /NP
             if ($LASTEXITCODE -ge 8) { throw "No se pudieron copiar los archivos (robocopy $LASTEXITCODE)." }
             Remove-Item (Split-Path $script:zipWisky) -Recurse -Force -ErrorAction SilentlyContinue
             try { Crear-Accesos } catch {}

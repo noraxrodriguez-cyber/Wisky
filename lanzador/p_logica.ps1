@@ -119,6 +119,7 @@ try {
                  'bCarpCopias', 'verNota', 'bCarpVodka', 'bCarpJuego', 'bLogs', 'bAncla', 'actTexto', 'bAct', 'herrEstado', 'lateral', 'perfTexto', 'perfNota', 'bPerfilar', 'bPerfGuia')
     for ($k = 0; $k -lt $versiones.Count; $k++) { $nombres += "ver$k" }
     if ($equipo -eq 'mio') { $nombres += 'bAmigoPerfil', 'bAmigoRar' }
+    if ($equipo -eq 'amigo') { $nombres += 'chkInformes', 'infTexto', 'bInfPegar', 'bInfEnviar' }
     for ($j = 0; $j -lt $presupuestos.Count; $j++) { $nombres += "pr$j" }
     foreach ($n in $nombres) {
         $el = $win.FindName($n)
@@ -356,6 +357,25 @@ try {
         } catch { $script:c.actTexto.Text = "No se pudo mirar ($($_.Exception.Message))." }
     })
 
+    # Informes a tu colega (WISKY)
+    if ($equipo -eq 'amigo') {
+        Estado-Informes
+        $c.bInfPegar.Add_Click({
+            try {
+                $u = ([Windows.Clipboard]::GetText()).Trim()
+                if (-not (Webhook-Valido $u)) { $null = Aviso 'Lo que tienes copiado no es un enlace de webhook de Discord. Copia entero el enlace que te pasó tu colega (empieza por https://discord.com/api/webhooks/) y vuelve a pulsar.' 'Aviso'; return }
+                Guardar-Informes @{ url = $u; activo = '1' }
+                Estado-Informes
+                $null = Aviso 'Conectado. Al terminar cada partida tu colega recibirá un resumen y el log. Puedes apagarlo cuando quieras con el interruptor.'
+            } catch { $script:c.infTexto.Text = "No se pudo: $($_.Exception.Message)" }
+        })
+        $c.chkInformes.Add_Click({
+            if ($script:cargandoInf) { return }
+            $i = Leer-Informes; $i.activo = $(if ($script:c.chkInformes.IsChecked) { '1' } else { '0' }); Guardar-Informes $i; Estado-Informes
+        })
+        $c.bInfEnviar.Add_Click({ try { Enviar-Informe 'Informe pedido a mano' (Resumen-Partida) } catch { $script:c.infTexto.Text = "No se pudo: $($_.Exception.Message)" } })
+    }
+
     # Perfilado
     $c.bPerfGuia.Add_Click({ $null = Aviso $guiaPerfil })
     $c.bPerfilar.Add_Click({ try { Boton-Perfilar } catch { $null = Aviso "No se pudo: $($_.Exception.Message)" 'Error' } })
@@ -409,6 +429,15 @@ try {
                         }
                     } catch {}
                     $null = Aviso $resumen
+                }
+                if ($equipo -eq 'amigo') {
+                    try {
+                        $inf = Leer-Informes
+                        if ($inf.activo -ne '0' -and (Webhook-Valido $inf.url)) {
+                            $cab = $(if ($significado) { "❌ **Se cerró con error** (código $codigo): $significado" } else { '✅ Partida terminada bien' })
+                            Enviar-Informe $cab $resumen
+                        }
+                    } catch {}
                 }
                 if (Test-Path $script:marcaPgo) { Fin-Perfilado }
                 Estado-Perfil

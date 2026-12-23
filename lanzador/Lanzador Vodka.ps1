@@ -129,7 +129,7 @@ $guiaPerfil = @'
 Perfilar (PGO) es enseñarle a VODKA qué partes del juego usas de verdad en TU PC, para que tu colega te compile un WISKY optimizado con tu partida. No cambia los gráficos: el juego va algo más suelto.
 
 1. Pulsa "Empezar el perfilado". WISKY cambia solo a una versión perfiladora.
-2. Ve a Jugar y juega 15-20 minutos como siempre: ciudad, a pie y en coche. Irá algo más lento; es normal.
+2. Ve a Jugar y juega 15-20 minutos como siempre: ciudad, a pie y en coche. Irá algo más lento; es normal. La primera vez puede pasar más de 15 minutos con la pantalla casi vacía antes de entrar: no lo cierres. La barra de tareas te dice cuándo empieza a contar.
 3. Cierra el juego desde su ventana (la X o Alt+F4). No lo cierres desde el Administrador de tareas: se perdería el perfil.
 4. El lanzador deja en tu escritorio un archivo PERFIL-WISKY-(fecha).zip y vuelve solo a la versión normal.
 5. Si tienes conectado el Discord de tu colega, se le manda solo; si no, mándaselo tú. Te llegará una actualización de WISKY: el lanzador te avisa al abrirse y la pones con un botón (Herramientas → Actualizar). Tus partidas no se tocan.
@@ -1209,6 +1209,14 @@ function Fin-Perfilado {
         return
     }
     $raws = @(Get-ChildItem $perfilDir -Filter *.profraw -ErrorAction SilentlyContinue | Where-Object { $_.Length -gt 0 })
+    # Cada muestra de fps son 5 s de juego. Con menos de 8 minutos en la ciudad el perfil vale de poco; lo ya jugado se suma.
+    $jugados = 0; try { if ($script:ultima) { $jugados = [int][Math]::Floor($script:ultima.Muestras * 5 / 60) } } catch {}
+    if ($raws.Count -gt 0 -and $jugados -lt 8) {
+        if (Aviso "Has jugado $jugados min en la ciudad (la carga no cuenta) y para un buen perfil hacen falta unos 15.`n`n¿Juegas otro rato? Lo de ahora se guarda y se suma. Si dices que no, uso solo lo que hay." 'Aviso' -SiNo) {
+            Poner-Estado 'Perfilando' '#FFD166' 'Pulsa Jugar y juega otro rato para completar el perfil.'
+            return
+        }
+    }
     if ($raws.Count -eq 0) {
         $null = Aviso ("No se guardó el perfil. Pasa si el juego se cierra con un error o desde el Administrador de tareas.`n`n" +
             'Pulsa Jugar otra vez, juega otro rato y ciérralo desde su ventana (la X o Alt+F4). Si prefieres dejarlo, en Herramientas pulsa "Cancelar el perfilado".') 'Aviso'
@@ -1252,7 +1260,7 @@ function Pedir-Perfil {
     if ($antes -eq "$versionVodka hecho" -or $antes -eq "$versionVodka $hoy") { return }
     Set-Content -LiteralPath $avisoPerfil -Value "$versionVodka $hoy" -Encoding ASCII
     $txt = "Tienes WISKY con VODKA $versionVodka. Como es una versión nueva, hay que repetir la partida de perfilado para que tu colega te la optimice.`n`n" +
-        "Son 15-20 minutos jugando como siempre (irá algo más lento). Cierra el juego desde su ventana: el archivo PERFIL-WISKY sale en tu escritorio y, si tienes conectado el Discord de tu colega, se le manda solo.`n`n" +
+        "Son 15-20 minutos jugando como siempre (irá algo más lento). La primera vez tarda más de 15 minutos en entrar: no lo cierres mientras carga. Cierra el juego desde su ventana: el archivo PERFIL-WISKY sale en tu escritorio y, si tienes conectado el Discord de tu colega, se le manda solo.`n`n" +
         "¿La preparo ahora? Si dices que no, puedes jugar normal y te lo recuerdo otro día."
     if (Aviso $txt 'Info' -SiNo) { Boton-Perfilar -SinPreguntar }
 }
@@ -2854,13 +2862,39 @@ try {
     $script:timer = $timer
     $win.TaskbarItemInfo = New-Object System.Windows.Shell.TaskbarItemInfo
     # Mientras se juega: el tiempo de la partida en la portada y en la barra de tareas (y, si se perfila, cuanto falta).
+    # La primera vez con una version nueva VODKA prepara los sombreadores antes de entrar (de 10 minutos para arriba): se sabe
+    # que ya se esta en la ciudad cuando el registro habla de imagenes con mas de mil dibujos. El perfilado cuenta desde ahi.
+    function Mirar-Entrada {
+        if ($script:entro) { return }
+        $f = "$logPath.err"
+        if (-not (Test-Path -LiteralPath $f)) { return }
+        $fs = New-Object System.IO.FileStream($f, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]'ReadWrite, Delete')
+        try {
+            if ($fs.Length -lt $script:leido) { $script:leido = 0 }
+            [void]$fs.Seek($script:leido, 'Begin')
+            $txt = (New-Object System.IO.StreamReader($fs)).ReadToEnd()
+            $corte = $txt.LastIndexOf("`n") + 1
+            $script:leido += [Text.Encoding]::UTF8.GetByteCount($txt.Substring(0, $corte))
+            if ($txt.Substring(0, $corte) -match '\D\d{4,} draws/frame') { $script:entro = Get-Date; $script:minuto = -1 }
+        } finally { $fs.Close() }
+    }
     function Tiempo-Partida {
-        $min = [int][Math]::Floor(((Get-Date) - $script:empezo).TotalMinutes)
+        try { Mirar-Entrada } catch {}
+        $total = [int][Math]::Floor(((Get-Date) - $script:empezo).TotalMinutes)
+        $min = $(if ($script:entro) { [int][Math]::Floor(((Get-Date) - $script:entro).TotalMinutes) } else { $total })
         if ($min -eq $script:minuto) { return }
         $script:minuto = $min
         $d = Duracion ($min * 60)
         $perf = Test-Path $script:marcaPgo
-        $pie = $(if (-not $perf) { "en esta partida. Llevas $(Duracion ((Totales).Total + $min * 60)) en total" } elseif ($min -lt 15) { "de perfilado. Faltan $(15 - $min) min para poder cerrar" } else { 'de perfilado. Ya puedes cerrar el juego cuando quieras' })
+        if (-not $script:entro) {
+            Poner-Horas ($min * 60) 'cargando el juego'
+            $script:win.Title = $(if ($min -lt 3) { 'Cargando el juego' } else { "Preparando el juego, $d. No lo cierres" })
+            if ($min -ge 3) { Poner-Estado 'Preparando' '#FFD166' 'La primera vez con una versión nueva, VODKA prepara los gráficos. Puede tardar más de 15 minutos: no lo cierres.' }
+            if ($perf) { $script:win.TaskbarItemInfo.ProgressState = 'Indeterminate' }
+            return
+        }
+        if ($script:c.pastilla.Text -eq 'Preparando') { Poner-Estado 'Jugando' '#FFD166' 'Al cerrar el juego verás aquí el resumen.' }
+        $pie = $(if (-not $perf) { "en esta partida. Llevas $(Duracion ((Totales).Total + $total * 60)) en total" } elseif ($min -lt 15) { "de perfilado. Faltan $(15 - $min) min para poder cerrar" } else { 'de perfilado. Ya puedes cerrar el juego cuando quieras' })
         Poner-Horas ($min * 60) $pie
         $script:win.Title = "$d jugando"
         if ($perf) {
@@ -2952,7 +2986,7 @@ try {
             $null = $script:juego.Handle
             $script:c.jugar.IsEnabled = $false
             $script:c.jugarTexto.Text = 'Jugando'
-            $script:empezo = Get-Date; $script:minuto = -1; $script:relojEscena.Stop(); Tiempo-Partida
+            $script:empezo = Get-Date; $script:entro = $null; $script:leido = 0; $script:minuto = -1; $script:relojEscena.Stop(); Tiempo-Partida
             $script:c.pagGraficos.IsEnabled = $false; $script:c.pagHerr.IsEnabled = $false; $script:c.pagMods.IsEnabled = $false
             Poner-Estado 'Jugando' '#FFD166' ('{0}, {1} fps. Al cerrar el juego verás aquí el resumen.' -f $m.Titulo, $script:fps)
             $script:win.WindowState = 'Minimized'

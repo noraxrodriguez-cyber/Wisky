@@ -1,8 +1,8 @@
 {
-  "tag": "v2026.12.23.5",
-  "fecha": "2026-12-23T15:03:20.574995+01:00",
-  "notas": "WISKY Fernando v2026.12.23.5 (VODKA 0.9.0)\nMejoras del lanzador.\nSe actualiza desde el lanzador: Herramientas > Actualizar.\nCodigo fuente: https://github.com/skuza-oss/vodka (GPL-3.0); los cambios estan en este repositorio.",
-  "url": "https://raw.githubusercontent.com/noraxrodriguez-cyber/Wisky/descargas/WISKY-v2026.12.23.5.zip",
-  "tam": 51114293,
-  "sha": "FDB7ED9EA601288AF985043CE197FF9962854B0CE51C53F14F56FD2D3D3F50B3"
+  "tag": "v2026.12.23.6",
+  "fecha": "2026-12-23T15:58:12.605852+01:00",
+  "notas": "WISKY Fernando v2026.12.23.6 (VODKA 0.9.0)\nLanzador nuevo: la portada es una ciudad que cambia con la hora, con tus horas jugadas.\nEstadísticas con rachas, objetivos, los últimos 30 días y una imagen para compartir.\nLas horas se cuentan solas; las de antes salen de los registros guardados.\nSe actualiza desde el lanzador: Herramientas > Actualizar.\nCodigo fuente: https://github.com/skuza-oss/vodka (GPL-3.0); los cambios estan en este repositorio.",
+  "url": "https://raw.githubusercontent.com/noraxrodriguez-cyber/Wisky/descargas/WISKY-v2026.12.23.6.zip",
+  "tam": 51325699,
+  "sha": "92451555D451203531150A08F39C5C3CA7E0C8748755F177F75894E0ECC9DC15"
 }

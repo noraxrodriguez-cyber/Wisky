@@ -1918,7 +1918,8 @@ function Boton([string]$nombre, [string]$glifo, [string]$texto, [string]$tip = '
     return "<Button x:Name=`"$nombre`" Style=`"{StaticResource Secundario}`" $t><StackPanel Orientation=`"Horizontal`"><TextBlock Text=`"$glifo`" $ico FontSize=`"14`" Foreground=`"{StaticResource Acento}`" VerticalAlignment=`"Center`" Margin=`"0,0,9,0`"/><TextBlock Text=`"$(Texto-Xml $texto)`" VerticalAlignment=`"Center`"/></StackPanel></Button>"
 }
 function Dato([string]$nombre, [string]$titulo, [int]$tam = 28, [string]$extra = '') {
-    return "<StackPanel $extra Margin=`"0,0,8,0`"><TextBlock x:Name=`"$nombre`" Text=`"–`" $letraT FontSize=`"$tam`" FontWeight=`"SemiBold`"/><TextBlock Text=`"$(Texto-Xml $titulo)`" FontSize=`"13`" Foreground=`"{StaticResource Gris}`" TextWrapping=`"Wrap`"/></StackPanel>"
+    $der = $(if ($extra -match 'cifra') { 30 } else { 8 })
+    return "<StackPanel $extra Margin=`"0,0,$der,0`"><TextBlock x:Name=`"$nombre`" Text=`"–`" $letraT FontSize=`"$tam`" FontWeight=`"SemiBold`"/><TextBlock Text=`"$(Texto-Xml $titulo)`" FontSize=`"13`" Foreground=`"{StaticResource Gris}`" TextWrapping=`"Wrap`"/></StackPanel>"
 }
 
 # --- Pagina Jugar
@@ -2031,13 +2032,13 @@ $pagStats = @"
 <ScrollViewer x:Name="pagStats" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
 <StackPanel Margin="0,0,14,0">
   <Grid Margin="0,0,0,16">
-    <UniformGrid Columns="5" Margin="2,0,320,0">
-      $(Dato 'totHoras' 'jugadas en total' 34)
-      $(Dato 'totPartidas' 'partidas' 34)
-      $(Dato 'totRacha' 'racha de ahora' 34)
-      $(Dato 'totMejor' 'mejor racha' 34)
-      $(Dato 'totLarga' 'la más larga' 34)
-    </UniformGrid>
+    <StackPanel Orientation="Horizontal" Margin="2,0,0,0">
+      $(Dato 'totHoras' 'jugadas en total' 32 'Tag="cifra"')
+      $(Dato 'totPartidas' 'partidas' 32 'Tag="cifra"')
+      $(Dato 'totRacha' 'racha de ahora' 32 'Tag="cifra"')
+      $(Dato 'totMejor' 'mejor racha' 32 'Tag="cifra"')
+      $(Dato 'totLarga' 'la más larga' 32 'Tag="cifra"')
+    </StackPanel>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
       $(Boton 'bCompartir' '&#xE8C8;' 'Copiar imagen' 'Copia una tarjeta con tus horas para pegarla en Discord (Ctrl+V)')
       $(Boton 'bStatsAct' '&#xE72C;' 'Actualizar' 'Vuelve a leer los registros de tus partidas (F5)')

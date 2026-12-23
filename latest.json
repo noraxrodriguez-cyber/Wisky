@@ -1,8 +1,8 @@
 {
-    "tag":  "v2026.12.22.4",
-    "fecha":  "2026-12-22T12:48:46.2541257+01:00",
-    "notas":  "WISKY v2026.12.22.4 (VODKA 0.8.1 + arreglos de Claude)\nCompilado el 22/12/2026 12:48 para Ryzen 7 2700X (znver1), optimizado (PGO) con su propia partida.\nSe actualiza desde el lanzador: Herramientas \u003e Actualizar. Instalacion nueva: Instalar WISKY.exe.\nCodigo fuente: https://github.com/skuza-oss/vodka (GPL-3.0); los cambios de Claude estan en este repositorio.",
-    "url":  "https://raw.githubusercontent.com/noraxrodriguez-cyber/Wisky/descargas/WISKY-v2026.12.22.4.zip",
-    "tam":  61359693,
-    "sha":  "2366E50F8EC75586EA236ED27B0BE29E45DD9FE9959409001E54E2E1C36DFEA2"
+    "tag":  "v2026.12.23.1",
+    "fecha":  "2026-12-23T01:41:32.7915528+01:00",
+    "notas":  "WISKY v2026.12.23.1 (VODKA 0.9.0)\nTrae la 0.9.0 oficial. Al abrir WISKY te pedira una partida de perfilado de 15-20 minutos para optimizarla para tu PC.\nSe actualiza desde el lanzador: Herramientas \u003e Actualizar. Instalacion nueva: Instalar WISKY.exe.\nCodigo fuente: https://github.com/skuza-oss/vodka (GPL-3.0); los cambios estan en este repositorio.",
+    "url":  "https://raw.githubusercontent.com/noraxrodriguez-cyber/Wisky/descargas/WISKY-v2026.12.23.1.zip",
+    "tam":  51290497,
+    "sha":  "EEA44F0C1B36C0EBC50AC9265B302D95AD6CF16567519051E9A1E2BBB583A2C7"
 }

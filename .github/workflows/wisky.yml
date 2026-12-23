@@ -1,0 +1,144 @@
+# Compila y publica el WISKY sin usar ningun PC:
+#  - cada media hora mira el buzon de Discord; con un perfil nuevo compila la version optimizada y la publica;
+#  - rama publicar-lanzador: rehace el paquete con el lanzador de esa rama, sin compilar;
+#  - rama prueba: hace todo menos publicar.
+name: WISKY
+on:
+  schedule:
+    - cron: '11,41 * * * *'
+  push:
+    branches: [prueba, publicar-lanzador]
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: 'perfil = compilar otra vez el del buzon; lanzador = solo el lanzador; prueba = sin publicar'
+        type: choice
+        options: [perfil, lanzador, prueba]
+        default: perfil
+permissions:
+  contents: read
+concurrency:
+  group: wisky
+  cancel-in-progress: false
+env:
+  PYTHONUTF8: '1'
+
+jobs:
+  mirar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write   # solo para apuntar en la rama estado lo ya visto
+    outputs:
+      modo: ${{ steps.m.outputs.modo }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: m
+        env:
+          WEBHOOK: ${{ secrets.WEBHOOK_FER }}
+          MODO: ${{ github.event_name == 'workflow_dispatch' && inputs.modo || github.ref_name == 'prueba' && 'prueba' || github.ref_name == 'publicar-lanzador' && 'lanzador' || '' }}
+          ESTADO: ${{ runner.temp }}/estado.json
+        run: |
+          git fetch -q --depth 1 origin estado && git show FETCH_HEAD:estado.json > "$ESTADO" || rm -f "$ESTADO"
+          touch "$ESTADO.antes"; [ -f "$ESTADO" ] && cp "$ESTADO" "$ESTADO.antes"
+          python automatico/mirar.py
+          if [ "$MODO" != prueba ] && [ "$MODO" != lanzador ] && ! cmp -s "$ESTADO" "$ESTADO.antes"; then
+            git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git checkout -q --orphan estado; git rm -rfq --cached .; cp "$ESTADO" estado.json
+            git add -f estado.json; git commit -qm 'Lo ultimo visto'; git push -q -f origin estado
+          fi
+
+  compilar:
+    needs: mirar
+    if: needs.mirar.outputs.modo == 'perfil' || needs.mirar.outputs.modo == 'prueba'
+    runs-on: windows-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - if: needs.mirar.outputs.modo == 'prueba'
+        uses: actions/checkout@v4
+        with: { ref: descargas, path: descargas, persist-credentials: false }
+      - name: Perfil
+        env:
+          WEBHOOK: ${{ secrets.WEBHOOK_FER }}
+        run: python automatico/perfil.py ${{ needs.mirar.outputs.modo }} C:\perfil descargas
+      - name: Codigo de VODKA
+        shell: bash
+        run: |
+          git config --global core.autocrlf false; git config --global core.longpaths true
+          V=$(python -c "import json;print(json.load(open('automatico/amigo.json'))['vodka'])")
+          C=$(python -c "import json;print(json.load(open('automatico/amigo.json'))['vodka_commit'])")
+          for u in https://github.com/skuza-oss/vodka https://git.gtahub.st/skuza/vodka; do
+            rm -rf /c/v; GIT_TERMINAL_PROMPT=0 git clone -q --depth 1 --branch "v$V" "$u" /c/v && [ "$(git -C /c/v rev-parse HEAD)" = "$C" ] && break
+          done
+          [ "$(git -C /c/v rev-parse HEAD)" = "$C" ]
+          P="$PWD/cambios/parches-vodka-$V.diff"; tr -d '\r' < "$P" > /c/perfil/parche.diff
+          git -C /c/v apply /c/perfil/parche.diff
+      - name: Compilar
+        working-directory: C:\v
+        shell: pwsh
+        run: |
+          $a = Get-Content $env:GITHUB_WORKSPACE\automatico\amigo.json -Raw | ConvertFrom-Json
+          rustup show; rustup component add llvm-tools
+          $pd = Join-Path (rustc --print sysroot).Trim() 'lib\rustlib\x86_64-pc-windows-msvc\bin\llvm-profdata.exe'
+          & $pd merge -o C:\perfil\junto.profdata (Get-ChildItem C:\perfil\*.profraw).FullName
+          if ($LASTEXITCODE) { throw 'llvm-profdata no puede leer el perfil' }
+          $env:RUSTFLAGS = "-C target-cpu=$($a.cpu) -C profile-use=C:\perfil\junto.profdata"
+          $env:VODKA_BUILD_ID = "$($a.vodka_commit.Substring(0,12))-github"
+          $env:CARGO_TERM_COLOR = 'never'
+          cargo build --locked --release -p larp 2>&1 | Tee-Object C:\perfil\cargo.log
+          if ($LASTEXITCODE) { throw "cargo fallo ($LASTEXITCODE)" }
+          $malas = @(Select-String C:\perfil\cargo.log -Pattern 'hash mismatch|out of date').Count
+          "Funciones cuyo perfil no encaja: $malas" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        with: { name: vodka, path: 'C:\v\target\release\vodka.exe', retention-days: 5, if-no-files-found: error }
+
+  publicar:
+    needs: [mirar, compilar]
+    if: ${{ !cancelled() && (needs.mirar.outputs.modo == 'lanzador' || needs.compilar.result == 'success') }}
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.e.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { ref: descargas, path: descargas }
+      - if: needs.compilar.result == 'success'
+        uses: actions/download-artifact@v4
+        with: { name: vodka, path: nuevo }
+      - id: e
+        name: Montar y comprobar
+        shell: pwsh
+        run: |
+          $exe = @(); if (Test-Path nuevo\vodka.exe) { $exe = @('nuevo\vodka.exe') }
+          pip install -q tzdata
+          python automatico/empaquetar.py ${{ needs.mirar.outputs.modo }} descargas C:\trabajo @exe
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Publicar
+        if: needs.mirar.outputs.modo != 'prueba'
+        working-directory: descargas
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git rm -q "${{ steps.e.outputs.viejo }}"; cp /c/trabajo/publicar/* .
+          git add -A; git commit -qm "WISKY ${{ steps.e.outputs.tag }}"; git push -q origin HEAD:descargas
+
+  avisar:
+    needs: [mirar, compilar, publicar]
+    if: ${{ always() && needs.mirar.outputs.modo != 'nada' && needs.mirar.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - env:
+          WEBHOOK: ${{ secrets.WEBHOOK_FER }}
+          MODO: ${{ needs.mirar.outputs.modo }}
+          BIEN: ${{ needs.publicar.result == 'success' }}
+          TAG: ${{ needs.publicar.outputs.tag }}
+        run: python automatico/aviso.py

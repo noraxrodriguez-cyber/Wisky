@@ -21,6 +21,12 @@ Cada versión lleva su `WISKY-<versión>.zip` y su SHA-256; el lanzador lo compr
 Si se pega un webhook de Discord en **Herramientas → Pegar enlace**, el lanzador manda allí el resumen de cada partida y,
 al hacer el perfilado, el archivo `PERFIL-WISKY`. El enlace se guarda solo en ese PC (`informes.ini`) y nunca va en el paquete.
 
+## Compilación automática
+
+El lanzador deja el perfil en un mensaje fijo de Discord. [GitHub Actions](.github/workflows/wisky.yml) lo mira cada media
+hora: si es nuevo compila la versión optimizada, prueba el lanzador, comprueba el paquete y lo publica en `descargas`.
+Necesita el secreto `WEBHOOK_FER`. Los datos de cada amigo están en `automatico/amigo.json`.
+
 ## Qué lleva
 
 - La versión oficial de VODKA 0.9.0, más una versión "perfiladora" compilada para Zen+ (`-C target-cpu=znver1`) con la

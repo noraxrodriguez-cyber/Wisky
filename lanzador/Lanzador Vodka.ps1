@@ -98,6 +98,9 @@ $equipo = 'amigo'
 # De quien es este WISKY: el nombre sale en la ventana y los accesos; el corto, en Discord y en el archivo del perfil.
 $amigo = 'Fernando'
 $amigoCorto = 'Fer'
+# Mensaje fijo del canal donde se deja el perfil: GitHub lo mira, compila la version y la publica. Sin el enlace del
+# webhook (que solo esta en informes.ini) este numero no sirve de nada.
+$buzon = '1585102264350023863'
 $nombreApp = "WISKY $amigo"
 $nombrePc = 'Ryzen 7 2700X'
 $textoMemoria = 'Lo que VODKA reserva en la gráfica para texturas. Con 12 GB, Auto va bien.'
@@ -1443,15 +1446,32 @@ $perfilPendiente = Join-Path $aqui 'perfil-pendiente.txt'
 $perfilEnviado = Join-Path $aqui 'perfil-enviado.txt'
 $script:enviandoPerfil = $false
 $mandarPerfil = {
-    param($url, $zip, $texto, $quien)
+    param($url, $zip, $texto, $quien, $buzon)
     Add-Type -AssemblyName System.Net.Http
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     $cliente = New-Object System.Net.Http.HttpClient
     $cliente.Timeout = [TimeSpan]::FromSeconds(120)
     $m = New-Object System.Net.Http.MultipartFormDataContent
+    $bytes = [IO.File]::ReadAllBytes($zip)
+    $nombre = Split-Path -Leaf $zip
+    # 1) Al buzon: sustituye el archivo del mensaje fijo. Si el enlace es de otro webhook contesta 404 y se manda como siempre.
+    if ($buzon) {
+        try {
+            $mb = New-Object System.Net.Http.MultipartFormDataContent
+            $jb = '{"attachments":[{"id":0,"filename":"' + $nombre + '"}]}'
+            $mb.Add((New-Object System.Net.Http.StringContent($jb, [Text.Encoding]::UTF8, 'application/json')), 'payload_json')
+            $fb = New-Object System.Net.Http.ByteArrayContent(, $bytes)
+            $fb.Headers.ContentType = New-Object System.Net.Http.Headers.MediaTypeHeaderValue('application/zip')
+            $mb.Add($fb, 'files[0]', $nombre)
+            $pet = New-Object System.Net.Http.HttpRequestMessage((New-Object System.Net.Http.HttpMethod 'PATCH'), "$url/messages/$buzon")
+            $pet.Content = $mb
+            $rb = $cliente.SendAsync($pet).Result
+            if ([int]$rb.StatusCode -ge 200 -and [int]$rb.StatusCode -lt 300) { $cliente.Dispose(); return [int]$rb.StatusCode }
+        } catch {}
+    }
+    # 2) Como mensaje normal, para compilarlo a mano.
     $json = @{ username = $quien; content = $texto } | ConvertTo-Json -Compress
     $m.Add((New-Object System.Net.Http.StringContent($json, [Text.Encoding]::UTF8, 'application/json')), 'payload_json')
-    $bytes = [IO.File]::ReadAllBytes($zip)
     $fc = New-Object System.Net.Http.ByteArrayContent(, $bytes)
     $fc.Headers.ContentType = New-Object System.Net.Http.Headers.MediaTypeHeaderValue('application/zip')
     $m.Add($fc, 'files[0]', (Split-Path -Leaf $zip))
@@ -1481,14 +1501,14 @@ function Enviar-PerfilPendiente {
     $script:enviandoPerfil = $true
     Poner-Estado 'Enviando' '#FBBF24' 'Mandando tu perfil a tu colega...'
     $texto = "🎯 **$amigoCorto** ha terminado la partida de perfilado (VODKA $versionVodka).`nDescarga este archivo con tu WISKY abierto y te preguntará si lo compila."
-    En-Fondo $mandarPerfil @($i.url, $zip, $texto, "$amigoCorto (WISKY)") {
+    En-Fondo $mandarPerfil @($i.url, $zip, $texto, "$amigoCorto (WISKY)", $buzon) {
         param($codigo, $err)
         $script:enviandoPerfil = $false
         if ($codigo -ge 200 -and $codigo -lt 300) {
             Remove-Item -LiteralPath $perfilPendiente -Force -ErrorAction SilentlyContinue
             Set-Content -LiteralPath $perfilEnviado -Value $script:perfilZip -Encoding UTF8
             Poner-Estado 'Listo' '#34D399' 'Perfil enviado a tu colega.'
-            $null = Aviso "¡Perfil enviado! Tu colega ya lo tiene en Discord: no hace falta que le mandes nada.`n`nCuando lo compile te llegará como actualización: el lanzador te avisará al abrirse."
+            $null = Aviso "¡Perfil enviado! No tienes que hacer nada más.`n`nEn unas horas tendrás tu versión optimizada: el lanzador te avisará al abrirse."
         } else {
             Poner-Estado 'Listo' '#34D399' 'No se pudo mandar el perfil.'
             $null = Aviso ("No se pudo mandar el perfil ($(if ($err) { $err } else { "código $codigo" })). Lo intento otra vez la próxima vez que abras el lanzador.`n`n" +

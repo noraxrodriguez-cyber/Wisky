@@ -150,8 +150,8 @@ try {
     foreach ($v in @((Join-Path ([Environment]::GetFolderPath('Desktop')) 'VODKA.lnk'), (Join-Path ([Environment]::GetFolderPath('Programs')) 'VODKA.lnk'))) {
         try { if ((Test-Path $v) -and ((New-Object -ComObject WScript.Shell).CreateShortcut($v).WorkingDirectory -eq $aqui)) { Remove-Item $v -Force } } catch {}
     }
-    foreach ($lnk in @((Join-Path ([Environment]::GetFolderPath('Desktop')) 'WISKY.lnk'),
-                       (Join-Path ([Environment]::GetFolderPath('Programs')) 'WISKY.lnk'))) {
+    foreach ($lnk in @((Join-Path ([Environment]::GetFolderPath('Desktop')) 'WISKY Fernando.lnk'),
+                       (Join-Path ([Environment]::GetFolderPath('Programs')) 'WISKY Fernando.lnk'))) {
         $s = $sh.CreateShortcut($lnk)
         if ($destino) { $s.TargetPath = $destino }
         else {
@@ -160,13 +160,13 @@ try {
         }
         $s.WorkingDirectory = $aqui
         $s.IconLocation = "$(Join-Path $bin 'wisky.ico'),0"
-        $s.Description = 'Lanzador de WISKY'
+        $s.Description = 'Lanzador de WISKY Fernando'
         $s.Save()
     }
     Set-Content -LiteralPath (Join-Path $aqui 'Lanzador Vodka.cmd') -Encoding ASCII -Value @(
         '@echo off',
         'if exist "%~dp0WISKY.exe" (start "" "%~dp0WISKY.exe") else (start "" conhost.exe --headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0Lanzador Vodka.ps1")')
-    Nota 'Accesos WISKY en el escritorio y en el menú Inicio.' 'Green'
+    Nota 'Accesos WISKY Fernando en el escritorio y en el menú Inicio.' 'Green'
 
     # 6) Cache de shaders del driver de NVIDIA (opcional, pide permiso de administrador)
     if ((Test-Path $smi) -and -not (Test-Path (Join-Path $aqui 'nv-perfil-hecho.txt'))) {
@@ -181,7 +181,7 @@ try {
     }
 
     Paso 'LISTO'
-    Nota 'Abre WISKY desde el escritorio. La primera partida tarda bastante en cargar (prepara los shaders una vez).' 'Green'
+    Nota 'Abre WISKY Fernando desde el escritorio. La primera partida tarda bastante en cargar (prepara los shaders una vez).' 'Green'
     Nota 'Para anclarlo a la barra de tareas: con el lanzador abierto, clic derecho en su icono > Anclar a la barra de tareas.' 'Green'
     Write-Host ''
     if ($destino) { Start-Process $destino -WorkingDirectory $aqui }

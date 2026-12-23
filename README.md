@@ -16,6 +16,11 @@ No incluye ningún archivo del juego ni partidas: solo el programa (VODKA) y el 
 Al abrir el lanzador mira `latest.json` de la rama `descargas`. Si hay una versión nueva, avisa: **Herramientas → Actualizar**.
 Cada versión lleva su `WISKY-<versión>.zip` y su SHA-256; el lanzador lo comprueba antes de instalar.
 
+## Informes y perfil por Discord
+
+Si se pega un webhook de Discord en **Herramientas → Pegar enlace**, el lanzador manda allí el resumen de cada partida y,
+al hacer el perfilado, el archivo `PERFIL-WISKY`. El enlace se guarda solo en ese PC (`informes.ini`) y nunca va en el paquete.
+
 ## Qué lleva
 
 - La versión oficial de VODKA 0.9.0, más una versión "perfiladora" compilada para Zen+ (`-C target-cpu=znver1`) con la

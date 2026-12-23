@@ -8,8 +8,8 @@ using System.Management.Automation.Runspaces;
 using System.Threading;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("WISKY")]
-[assembly: AssemblyProduct("WISKY")]
+[assembly: AssemblyTitle("WISKY Fernando")]
+[assembly: AssemblyProduct("WISKY Fernando")]
 [assembly: AssemblyDescription("Lanzador de WISKY")]
 [assembly: AssemblyVersion("0.9.0.0")]
 

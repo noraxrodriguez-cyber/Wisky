@@ -95,7 +95,10 @@ $versiones = @(
 
 # ---------------------------------------------------------------- version para el PC del amigo (Ryzen 7 2700X + RTX 3060)
 $equipo = 'amigo'
-$nombreApp = 'WISKY'
+# De quien es este WISKY: el nombre sale en la ventana y los accesos; el corto, en Discord y en el archivo del perfil.
+$amigo = 'Fernando'
+$amigoCorto = 'Fer'
+$nombreApp = "WISKY $amigo"
 $nombrePc = 'Ryzen 7 2700X'
 $textoMemoria = 'Lo que VODKA reserva en la gráfica para texturas. Con 12 GB, Auto va bien.'
 $modos = @(
@@ -123,7 +126,7 @@ Perfilar (PGO) es enseñarle a VODKA qué partes del juego usas de verdad en TU 
 2. Ve a Jugar y juega 15-20 minutos como siempre: ciudad, a pie y en coche. Irá algo más lento; es normal.
 3. Cierra el juego desde su ventana (la X o Alt+F4). No lo cierres desde el Administrador de tareas: se perdería el perfil.
 4. El lanzador deja en tu escritorio un archivo PERFIL-WISKY-(fecha).zip y vuelve solo a la versión normal.
-5. Mándale ese archivo a tu colega. Te llegará una actualización de WISKY: el lanzador te avisa al abrirse y la pones con un botón (Herramientas → Actualizar). Tus partidas no se tocan.
+5. Si tienes conectado el Discord de tu colega, se le manda solo; si no, mándaselo tú. Te llegará una actualización de WISKY: el lanzador te avisa al abrirse y la pones con un botón (Herramientas → Actualizar). Tus partidas no se tocan.
 '@
 
 # ------------------------------------------------------------------------------------------------ estilos comunes
@@ -733,10 +736,11 @@ function Crear-Accesos {
     }
     $viejo = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Vodka.lnk'
     if ((Test-Path $viejo) -and ($viejo -cne $sitios[0])) { Remove-Item $viejo -ErrorAction SilentlyContinue }
-    if ($nombreApp -ne 'VODKA') {
-        # Con el nombre nuevo, fuera los accesos viejos que llevan a este mismo lanzador.
-        foreach ($v in @((Join-Path ([Environment]::GetFolderPath('Desktop')) 'VODKA.lnk'), (Join-Path ([Environment]::GetFolderPath('Programs')) 'VODKA.lnk'))) {
-            try { if ((Test-Path $v) -and ($sh.CreateShortcut($v).WorkingDirectory -eq $aqui)) { Remove-Item $v -Force } } catch {}
+    # Fuera los accesos con nombres de antes que llevan a este mismo lanzador.
+    foreach ($n in @('VODKA', 'WISKY') | Where-Object { $_ -ne $nombreApp }) {
+        foreach ($d in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))) {
+            $v = Join-Path $d "$n.lnk"
+            try { if ((Test-Path -LiteralPath $v) -and ($sh.CreateShortcut($v).WorkingDirectory -eq $aqui)) { Remove-Item -LiteralPath $v -Force } } catch {}
         }
     }
 }
@@ -749,12 +753,12 @@ function Migrar-Nombre {
         $sh = New-Object -ComObject WScript.Shell
         $rehacer = $false
         foreach ($d in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))) {
-            foreach ($n in 'VODKA', 'WISKY') {
+            foreach ($n in 'VODKA', 'WISKY', $nombreApp) {
                 try {
                     $p = Join-Path $d "$n.lnk"
                     if (Test-Path -LiteralPath $p) {
                         $s = $sh.CreateShortcut($p)
-                        if ($s.WorkingDirectory -eq $aqui -and $s.TargetPath -ne $exeLanzador) { $rehacer = $true }
+                        if ($s.WorkingDirectory -eq $aqui -and ($s.TargetPath -ne $exeLanzador -or $n -ne $nombreApp)) { $rehacer = $true }
                     }
                 } catch {}
             }
@@ -782,6 +786,21 @@ function Migrar-Nombre {
             Remove-Item -LiteralPath $lista -Force
         } catch {}
     }
+}
+
+# El paquete trae el lanzador nuevo como bin\WISKY-lanzador.exe: WISKY.exe no se puede sobrescribir mientras esta abierto,
+# pero si cambiar de nombre. Lo de antes queda como WISKY.exe.viejo y se borra la proxima vez.
+function Poner-Lanzador {
+    $traido = Join-Path $binDir 'WISKY-lanzador.exe'
+    $aparte = "$exeLanzador.viejo"
+    try { if (Test-Path -LiteralPath $aparte) { Remove-Item -LiteralPath $aparte -Force -ErrorAction Stop } } catch {}
+    if (-not (Test-Path -LiteralPath $traido)) { return }
+    if ((Test-Path -LiteralPath $exeLanzador) -and (Hash-De $exeLanzador) -ne (Hash-De $traido)) { Move-Item -LiteralPath $exeLanzador -Destination $aparte -Force -ErrorAction Stop }
+    if (-not (Test-Path -LiteralPath $exeLanzador)) {
+        try { Copy-Item -LiteralPath $traido -Destination $exeLanzador -Force -ErrorAction Stop }
+        catch { if (Test-Path -LiteralPath $aparte) { Move-Item -LiteralPath $aparte -Destination $exeLanzador -Force }; throw }
+    }
+    Remove-Item -LiteralPath $traido -Force -ErrorAction SilentlyContinue
 }
 
 
@@ -892,18 +911,25 @@ function Fin-Perfilado {
     $normal = Join-Path $binDir 'vodka.exe.normal'
     if (Test-Path $normal) { Copy-Item $normal $exeJuego -Force }
     Remove-Item $marcaPerfil -Force
-    $zip = Join-Path ([Environment]::GetFolderPath('Desktop')) ('PERFIL-WISKY-{0:dd-MM-HHmm}.zip' -f (Get-Date))
+    $zip = Join-Path ([Environment]::GetFolderPath('Desktop')) ('PERFIL-WISKY-{0}-{1:dd-MM-HHmm}.zip' -f $amigoCorto, (Get-Date))
     $marcaVer = Join-Path $perfilDir 'vodka-version.txt'
     Set-Content -LiteralPath $marcaVer -Value $versionVodka -Encoding ASCII
     Compress-Archive -Path (@($raws.FullName) + $marcaVer) -DestinationPath $zip -Force
     Set-Content -LiteralPath $avisoPerfil -Value "$versionVodka hecho" -Encoding ASCII
     Get-ChildItem $perfilDir -Filter *.profraw | Remove-Item -Force -ErrorAction SilentlyContinue
+    $script:verHecha = $false
+    Set-Content -LiteralPath $perfilPendiente -Value $zip -Encoding UTF8
+    $i = Leer-Informes
+    if (Webhook-Valido $i.url) {
+        # Con los informes apagados se pregunta antes de mandar nada.
+        if ($i.activo -ne '0' -or (Aviso "¡Perfilado hecho! ¿Se lo mando a tu colega por Discord?" 'Info' -SiNo)) { Enviar-PerfilPendiente; return }
+        Remove-Item -LiteralPath $perfilPendiente -Force -ErrorAction SilentlyContinue
+    }
     Start-Process explorer.exe -ArgumentList "/select,`"$zip`""
     Poner-Estado 'Listo' '#34D399' 'Perfil guardado en el escritorio.'
-    $script:verHecha = $false
     $null = Aviso ("¡Perfilado hecho! Te he dejado en el escritorio este archivo:`n`n$(Split-Path -Leaf $zip)`n`n" +
-        "Mándaselo a tu colega (por Discord o WhatsApp, como archivo). Cuando lo tenga listo te llegará como actualización: " +
-        "al abrir el lanzador te avisará y la pones con un botón.`n`nMientras tanto, $nombreApp ya vuelve a ir normal.")
+        "Mándaselo a tu colega (por Discord o WhatsApp, como archivo). Si te pasa su enlace de Discord y lo pegas en Herramientas → Pegar enlace, se manda solo.`n`n" +
+        "Cuando lo tenga listo te llegará como actualización. Mientras tanto, $nombreApp ya vuelve a ir normal.")
 }
 
 # Tras actualizar a una version nueva de VODKA hace falta otra partida de perfilado: el perfil de antes ya no sirve.
@@ -920,17 +946,43 @@ function Pedir-Perfil {
     if ($antes -eq "$versionVodka hecho" -or $antes -eq "$versionVodka $hoy") { return }
     Set-Content -LiteralPath $avisoPerfil -Value "$versionVodka $hoy" -Encoding ASCII
     $txt = "Tienes WISKY con VODKA $versionVodka. Como es una versión nueva, hay que repetir la partida de perfilado para que tu colega te la optimice.`n`n" +
-        "Son 15-20 minutos jugando como siempre (irá algo más lento). Cierra el juego desde su ventana y mándale a tu colega el archivo PERFIL-WISKY que saldrá en tu escritorio.`n`n" +
+        "Son 15-20 minutos jugando como siempre (irá algo más lento). Cierra el juego desde su ventana: el archivo PERFIL-WISKY sale en tu escritorio y, si tienes conectado el Discord de tu colega, se le manda solo.`n`n" +
         "¿La preparo ahora? Si dices que no, puedes jugar normal y te lo recuerdo otro día."
     if (Aviso $txt 'Info' -SiNo) { Boton-Perfilar -SinPreguntar }
 }
 
-function Compilar-Amigo([string]$perfil) {
+# El perfil de tu amigo llega a tu canal de Discord: al descargarlo, el lanzador lo ve en Descargas y ofrece compilarlo.
+$perfilesVistos = Join-Path $aqui 'amigo\perfiles-vistos.txt'
+$script:preguntandoPerfil = $false
+function Buscar-PerfilAmigo {
+    if ($equipo -ne 'mio' -or $script:preguntandoPerfil -or (Juego-Abierto)) { return }
+    $dl = $null
+    try { $dl = (New-Object -ComObject Shell.Application).Namespace('shell:Downloads').Self.Path } catch {}
+    if (-not $dl) { $dl = Join-Path $env:USERPROFILE 'Downloads' }
+    $vistos = @(); try { $vistos = @(Get-Content -LiteralPath $perfilesVistos -Encoding UTF8 -ErrorAction Stop) } catch {}
+    $f = Get-ChildItem -LiteralPath $dl -Filter 'PERFIL-WISKY*.zip' -ErrorAction SilentlyContinue |
+        Where-Object { $_.Length -gt 0 -and $_.LastWriteTime -gt (Get-Date).AddDays(-7) -and $vistos -notcontains "$($_.Name)|$($_.Length)" } |
+        Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if (-not $f) { return }
+    $script:preguntandoPerfil = $true
+    try {
+        Add-Content -LiteralPath $perfilesVistos -Value "$($f.Name)|$($f.Length)" -Encoding UTF8
+        $quien = if ($f.Name -match '^PERFIL-WISKY-([^\W\d]+)-') { $Matches[1] } else { 'tu amigo' }
+        if (Aviso "Ha llegado el perfil de $quien ($($f.Name)). ¿Compilo ahora su versión optimizada?`n`nTarda unos 10-25 minutos en otra ventana; mejor no jugar mientras. Al acabar, dile a Claude «publica Wisky» y le llega como actualización." 'Info' -SiNo) {
+            $rec = Join-Path $aqui 'amigo\recibidos'
+            New-Item -ItemType Directory -Force $rec | Out-Null
+            Copy-Item -LiteralPath $f.FullName -Destination $rec -Force
+            Compilar-Amigo (Join-Path $rec $f.Name) -SinPreguntar
+        } else { $script:c.herrEstado.Text = "Cuando quieras: Herramientas → Usar su perfil, y elige $($f.Name)." }
+    } finally { $script:preguntandoPerfil = $false }
+}
+
+function Compilar-Amigo([string]$perfil, [switch]$SinPreguntar) {
     $cmd = Join-Path $aqui 'amigo\compilar-amigo.cmd'
     if (-not (Test-Path $cmd)) { throw "No encuentro $cmd" }
     $txt = if ($perfil) { "Compilo el VODKA de tu amigo con SU perfil ($(Split-Path -Leaf $perfil)).`n`n" } else { "Rehago el VODKA de tu amigo con el último perfil que haya (el suyo si ya te lo mandó; si no, el tuyo).`n`n" }
     $txt += 'Se abre una ventana: tarda unos 10-25 minutos, deja Instalar WISKY.exe en tu escritorio y lo publica en GitHub para que a tu amigo le salga la actualización. Mejor no jugar mientras. ¿Empiezo?'
-    if (-not (Aviso $txt 'Info' -SiNo)) { return }
+    if (-not $SinPreguntar -and -not (Aviso $txt 'Info' -SiNo)) { return }
     if ($perfil) { Start-Process -FilePath $cmd -ArgumentList "`"$perfil`"" -WorkingDirectory (Split-Path $cmd) }
     else { Start-Process -FilePath $cmd -WorkingDirectory (Split-Path $cmd) }
     $script:c.herrEstado.Text = 'Compilando el WISKY de tu amigo en otra ventana. Al acabar se publica como actualización.'
@@ -1267,7 +1319,7 @@ function Actualizar-Wisky {
             if (Test-Path $dir) { Remove-Item $dir -Recurse -Force }
             Expand-Archive -LiteralPath $script:zipWisky -DestinationPath $dir -Force
             if (-not (Test-Path (Join-Path $dir 'bin\vodka.exe'))) { throw 'El paquete descargado no está completo.' }
-            $null = robocopy $dir $aqui /E /XF lanzador.ini options.ini game-dir.txt informes.ini /XD data logs cache copias-partidas perfil /NFL /NDL /NJH /NJS /NP
+            $null = robocopy $dir $aqui /E /R:2 /W:2 /XF WISKY.exe lanzador.ini options.ini game-dir.txt informes.ini /XD data logs cache copias-partidas perfil /NFL /NDL /NJH /NJS /NP
             if ($LASTEXITCODE -ge 8) { throw "No se pudieron copiar los archivos (robocopy $LASTEXITCODE)." }
             Remove-Item (Split-Path $script:zipWisky) -Recurse -Force -ErrorAction SilentlyContinue
             try { Crear-Accesos } catch {}
@@ -1325,7 +1377,7 @@ function Estado-Informes {
 }
 
 $enviarInforme = {
-    param($url, $texto, $archivos, $pc)
+    param($url, $texto, $archivos, $pc, $quien)
     Add-Type -AssemblyName System.Net.Http
     Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -1354,7 +1406,7 @@ $enviarInforme = {
     $cliente = New-Object System.Net.Http.HttpClient
     $cliente.Timeout = [TimeSpan]::FromSeconds(90)
     $m = New-Object System.Net.Http.MultipartFormDataContent
-    $json = @{ username = 'WISKY'; content = $contenido } | ConvertTo-Json -Compress
+    $json = @{ username = $quien; content = $contenido } | ConvertTo-Json -Compress
     $m.Add((New-Object System.Net.Http.StringContent($json, [Text.Encoding]::UTF8, 'application/json')), 'payload_json')
     $tam = (Get-Item $zip).Length
     if ($tam -lt 9MB) {
@@ -1375,15 +1427,94 @@ function Enviar-Informe([string]$cabecera, [string]$resumen) {
     $ver = try { Version-Local } catch { '' }
     $perfilando = Test-Path $marcaPerfil
     $exe = try { $v = Version-Actual; if ($v) { $v.Titulo } else { 'otra' } } catch { '?' }
-    $texto = "**WISKY $ver** · $('{0:dd/MM HH:mm}' -f (Get-Date))`n$cabecera`nVersión: $exe$(if ($perfilando) { ' · PERFILANDO' })`n```````n$resumen`n``````"
+    $texto = "**$amigoCorto** · WISKY $ver · $('{0:dd/MM HH:mm}' -f (Get-Date))`n$cabecera`nVersión: $exe$(if ($perfilando) { ' · PERFILANDO' })`n```````n$resumen`n``````"
     $archivos = @($logPath, (Join-Path $aqui 'data\7952987A\crashes.log'), $cfgPath, $optionsPath)
     $script:c.infTexto.Text = 'Enviando el informe...'
-    En-Fondo $enviarInforme @($i.url, $texto, $archivos, '') {
+    En-Fondo $enviarInforme @($i.url, $texto, $archivos, '', "$amigoCorto (WISKY)") {
         param($codigo, $err)
         if ($codigo -ge 200 -and $codigo -lt 300) { $script:c.infTexto.Text = "Informe enviado a tu colega ($('{0:HH:mm}' -f (Get-Date)))." }
         else { $script:c.infTexto.Text = "No se pudo mandar el informe ($(if ($err) { $err } else { "código $codigo" }))." }
     }
 }
+
+# ------------------------------------------------------------------ el perfil, a tu colega por el mismo Discord
+# perfil-pendiente.txt: ruta del PERFIL-WISKY que falta por mandar. perfil-enviado.txt: el ultimo mandado.
+$perfilPendiente = Join-Path $aqui 'perfil-pendiente.txt'
+$perfilEnviado = Join-Path $aqui 'perfil-enviado.txt'
+$script:enviandoPerfil = $false
+$mandarPerfil = {
+    param($url, $zip, $texto, $quien)
+    Add-Type -AssemblyName System.Net.Http
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    $cliente = New-Object System.Net.Http.HttpClient
+    $cliente.Timeout = [TimeSpan]::FromSeconds(120)
+    $m = New-Object System.Net.Http.MultipartFormDataContent
+    $json = @{ username = $quien; content = $texto } | ConvertTo-Json -Compress
+    $m.Add((New-Object System.Net.Http.StringContent($json, [Text.Encoding]::UTF8, 'application/json')), 'payload_json')
+    $bytes = [IO.File]::ReadAllBytes($zip)
+    $fc = New-Object System.Net.Http.ByteArrayContent(, $bytes)
+    $fc.Headers.ContentType = New-Object System.Net.Http.Headers.MediaTypeHeaderValue('application/zip')
+    $m.Add($fc, 'files[0]', (Split-Path -Leaf $zip))
+    $r = $cliente.PostAsync($url, $m).Result
+    $cliente.Dispose()
+    return [int]$r.StatusCode
+}
+
+function Perfil-Pendiente {
+    try {
+        $z = (Get-Content -LiteralPath $perfilPendiente -TotalCount 1 -Encoding UTF8 -ErrorAction Stop).Trim()
+        if ($z -and (Test-Path -LiteralPath $z)) { return $z }
+    } catch {}
+    return $null
+}
+
+function Enviar-PerfilPendiente {
+    $zip = Perfil-Pendiente
+    $i = Leer-Informes
+    if (-not $zip -or $script:enviandoPerfil -or -not (Webhook-Valido $i.url)) { return }
+    $script:perfilZip = Split-Path -Leaf $zip
+    if ((Get-Item -LiteralPath $zip).Length -ge 9MB) {
+        Remove-Item -LiteralPath $perfilPendiente -Force
+        $null = Aviso "El archivo $($script:perfilZip) es demasiado grande para mandarlo solo. Pásaselo tú a tu colega: está en tu escritorio." 'Aviso'
+        return
+    }
+    $script:enviandoPerfil = $true
+    Poner-Estado 'Enviando' '#FBBF24' 'Mandando tu perfil a tu colega...'
+    $texto = "🎯 **$amigoCorto** ha terminado la partida de perfilado (VODKA $versionVodka).`nDescarga este archivo con tu WISKY abierto y te preguntará si lo compila."
+    En-Fondo $mandarPerfil @($i.url, $zip, $texto, "$amigoCorto (WISKY)") {
+        param($codigo, $err)
+        $script:enviandoPerfil = $false
+        if ($codigo -ge 200 -and $codigo -lt 300) {
+            Remove-Item -LiteralPath $perfilPendiente -Force -ErrorAction SilentlyContinue
+            Set-Content -LiteralPath $perfilEnviado -Value $script:perfilZip -Encoding UTF8
+            Poner-Estado 'Listo' '#34D399' 'Perfil enviado a tu colega.'
+            $null = Aviso "¡Perfil enviado! Tu colega ya lo tiene en Discord: no hace falta que le mandes nada.`n`nCuando lo compile te llegará como actualización: el lanzador te avisará al abrirse."
+        } else {
+            Poner-Estado 'Listo' '#34D399' 'No se pudo mandar el perfil.'
+            $null = Aviso ("No se pudo mandar el perfil ($(if ($err) { $err } else { "código $codigo" })). Lo intento otra vez la próxima vez que abras el lanzador.`n`n" +
+                "Si tienes prisa, mándale tú el archivo $($script:perfilZip), que está en tu escritorio.") 'Aviso'
+        }
+    }
+}
+
+# Al abrir: lo que quedara por mandar, o un perfil de esta version hecho antes de que esto existiera.
+function Revisar-PerfilPendiente {
+    if (-not (Perfil-Pendiente) -and -not (Test-Path -LiteralPath $perfilEnviado) -and (Webhook-Valido (Leer-Informes).url)) {
+        $antes = ''; $origen = ''
+        try { $antes = (Get-Content $avisoPerfil -TotalCount 1 -ErrorAction Stop).Trim() } catch {}
+        try { $origen = (Get-Content (Join-Path $binDir 'perfil-origen.txt') -TotalCount 1 -ErrorAction Stop).Trim() } catch {}
+        if ($antes -eq "$versionVodka hecho" -and $origen -ne 'amigo') {
+            $z = Get-ChildItem -LiteralPath ([Environment]::GetFolderPath('Desktop')) -Filter 'PERFIL-WISKY-*.zip' -ErrorAction SilentlyContinue |
+                Sort-Object LastWriteTime -Descending | Select-Object -First 1
+            if ($z) {
+                if (Aviso "Tienes en el escritorio $($z.Name). ¿Se lo mando ahora a tu colega por Discord?`n`nSi ya se lo pasaste tú, di que no." 'Info' -SiNo) { Set-Content -LiteralPath $perfilPendiente -Value $z.FullName -Encoding UTF8 }
+                else { Set-Content -LiteralPath $perfilEnviado -Value "$($z.Name) (a mano)" -Encoding UTF8 }
+            }
+        }
+    }
+    Enviar-PerfilPendiente
+}
+
 
 
 # ------------------------------------------------------------------------------------------------ ventana principal
@@ -1687,7 +1818,8 @@ $cuerpo = @"
   <Border x:Name="lateral" Background="#12131B" CornerRadius="20,0,0,20" Margin="0,-40,0,0"/>
   <DockPanel Margin="18,-26,14,18">
     <StackPanel DockPanel.Dock="Top" Margin="6,0,0,20" IsHitTestVisible="False">
-      <TextBlock Text="$nombreApp" FontSize="34" FontWeight="Black" FontFamily="Segoe UI Variable Display, Segoe UI" Foreground="{StaticResource Acento}"/>
+      <TextBlock Text="WISKY" FontSize="34" FontWeight="Black" FontFamily="Segoe UI Variable Display, Segoe UI" Foreground="{StaticResource Acento}"/>
+      <TextBlock Text="$amigo" FontSize="20" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Foreground="#F3F4F8" Margin="1,-6,0,4"/>
       <TextBlock x:Name="version" FontSize="11" Foreground="#8B8EA0" TextWrapping="Wrap"/>
     </StackPanel>
     <Border DockPanel.Dock="Bottom" CornerRadius="12" Background="#1A1C26" Padding="12,10">
@@ -1830,6 +1962,7 @@ function Marcar-Version {
 
 try {
     if (-not $prueba) {
+        try { Poner-Lanzador } catch {}
         $anfitrion = ''
         try { $anfitrion = [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName } catch {}
         if ($anfitrion -eq (Join-Path $aqui 'VODKA.exe') -and (Test-Path -LiteralPath $exeLanzador)) {
@@ -1884,6 +2017,7 @@ try {
             # Accesos con el nombre nuevo y, ya con la ventana a la vista, mirar si hay version nueva.
             $win.Add_ContentRendered({
                 try { Buscar-Wisky $true } catch {}
+                try { Revisar-PerfilPendiente } catch {}
                 try { Pedir-Perfil } catch {}
             })
         }
@@ -2098,7 +2232,8 @@ try {
                 if (-not (Webhook-Valido $u)) { $null = Aviso 'Lo que tienes copiado no es un enlace de webhook de Discord. Copia entero el enlace que te pasó tu colega (empieza por https://discord.com/api/webhooks/) y vuelve a pulsar.' 'Aviso'; return }
                 Guardar-Informes @{ url = $u; activo = '1' }
                 Estado-Informes
-                $null = Aviso 'Conectado. Al terminar cada partida tu colega recibirá un resumen y el log. Puedes apagarlo cuando quieras con el interruptor.'
+                $null = Aviso 'Conectado. Al terminar cada partida tu colega recibirá un resumen y el log, y cuando hagas el perfilado también ese archivo. Puedes apagarlo cuando quieras con el interruptor.'
+                Revisar-PerfilPendiente
             } catch { $script:c.infTexto.Text = "No se pudo: $($_.Exception.Message)" }
         })
         $c.chkInformes.Add_Click({

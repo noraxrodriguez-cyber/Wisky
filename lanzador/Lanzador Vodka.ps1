@@ -1399,7 +1399,10 @@ $enviarInforme = {
             if (-not (Test-Path -LiteralPath $f)) { continue }
             $e = $z.CreateEntry((Split-Path -Leaf $f), [IO.Compression.CompressionLevel]::Optimal)
             $o = $e.Open()
-            try { $i = [IO.File]::Open($f, 'Open', 'Read', 'ReadWrite'); try { $i.CopyTo($o) } finally { $i.Dispose() } } finally { $o.Dispose() }
+            try {
+                $i = [IO.File]::Open($f, 'Open', 'Read', 'ReadWrite')
+                try { if ($i.Length -gt 40MB) { [void]$i.Seek(-40MB, 'End') }; $i.CopyTo($o) } finally { $i.Dispose() }
+            } finally { $o.Dispose() }
         }
         $e = $z.CreateEntry('resumen.txt'); $w = New-Object IO.StreamWriter($e.Open(), [Text.Encoding]::UTF8)
         try { $w.Write("$texto`r`n`r`nPC: $pc") } finally { $w.Dispose() }
@@ -1424,6 +1427,14 @@ $enviarInforme = {
     return [int]$r.StatusCode
 }
 
+# informe-ultimo.txt: la hora del log de la ultima partida mandada. Si no coincide al abrir, falta por mandar.
+$informeUltimo = Join-Path $aqui 'informe-ultimo.txt'
+function Hora-Log {
+    $h = [long]0
+    foreach ($f in $logPath, "$logPath.err") { if (Test-Path -LiteralPath $f) { $h = [Math]::Max($h, (Get-Item -LiteralPath $f).LastWriteTimeUtc.Ticks) } }
+    return "$h"
+}
+
 function Enviar-Informe([string]$cabecera, [string]$resumen) {
     $i = Leer-Informes
     if (-not (Webhook-Valido $i.url)) { return }
@@ -1431,13 +1442,42 @@ function Enviar-Informe([string]$cabecera, [string]$resumen) {
     $perfilando = Test-Path $marcaPerfil
     $exe = try { $v = Version-Actual; if ($v) { $v.Titulo } else { 'otra' } } catch { '?' }
     $texto = "**$amigoCorto** · WISKY $ver · $('{0:dd/MM HH:mm}' -f (Get-Date))`n$cabecera`nVersión: $exe$(if ($perfilando) { ' · PERFILANDO' })`n```````n$resumen`n``````"
-    $archivos = @($logPath, (Join-Path $aqui 'data\7952987A\crashes.log'), $cfgPath, $optionsPath)
+    $archivos = @($logPath, "$logPath.err", (Join-Path $aqui 'data\7952987A\crashes.log'), $cfgPath, $optionsPath)
+    $script:horaInforme = Hora-Log
     $script:c.infTexto.Text = 'Enviando el informe...'
     En-Fondo $enviarInforme @($i.url, $texto, $archivos, '', "$amigoCorto (WISKY)") {
         param($codigo, $err)
-        if ($codigo -ge 200 -and $codigo -lt 300) { $script:c.infTexto.Text = "Informe enviado a tu colega ($('{0:HH:mm}' -f (Get-Date)))." }
-        else { $script:c.infTexto.Text = "No se pudo mandar el informe ($(if ($err) { $err } else { "código $codigo" }))." }
+        if ($codigo -ge 200 -and $codigo -lt 300) {
+            Set-Content -LiteralPath $informeUltimo -Value $script:horaInforme -Encoding ASCII
+            $script:c.infTexto.Text = "Informe enviado a tu colega ($('{0:HH:mm}' -f (Get-Date)))."
+        } else { $script:c.infTexto.Text = "No se pudo mandar el informe ($(if ($err) { $err } else { "código $codigo" })). Lo intento al volver a abrir el lanzador." }
     }
+}
+
+# Cabecera del informe segun como acabo la partida, con las ultimas lineas del log si fallo.
+function Cabecera-Fin([int]$codigo, [string]$significado) {
+    if (-not $significado) { return '✅ Partida terminada bien' }
+    if ($codigo -eq -1073741510) { return "⚠️ $significado" }
+    $fin = (Final-Log).Trim()
+    if ($fin.Length -gt 750) { $fin = $fin.Substring($fin.Length - 750) }
+    return "🚨 **CRASH** (código $codigo · 0x$($codigo.ToString('X8')))`n$significado" + $(if ($fin) { "`n```````n$($fin -replace '```', "'''")`n``````" })
+}
+
+# Al abrir: una partida cuyo informe no salio (se cerro el lanzador, no habia Internet, o se colgo o apago el PC).
+function Revisar-InformePendiente {
+    $i = Leer-Informes
+    if ($i.activo -eq '0' -or -not (Webhook-Valido $i.url) -or (Juego-Abierto)) { return }
+    $h = Hora-Log
+    if ($h -eq '0') { return }
+    $antes = ''; try { $antes = (Get-Content -LiteralPath $informeUltimo -TotalCount 1 -ErrorAction Stop).Trim() } catch {}
+    if (-not $antes) { Set-Content -LiteralPath $informeUltimo -Value $h -Encoding ASCII; return }   # primera vez: solo lo apunta
+    if ($antes -eq $h -or [long]$h -lt (Get-Date).ToUniversalTime().AddDays(-7).Ticks) { return }
+    # launch.ps1 junta play.log.err con play.log al acabar: si sigue suelto, la partida no llego a terminar.
+    $cab = if (Test-Path -LiteralPath "$logPath.err") {
+        $fin = @(Get-Content -LiteralPath "$logPath.err" -Tail 6 -ErrorAction SilentlyContinue | ForEach-Object { $l = $_ -replace '\x1b\[[0-9;]*m', ''; $l.Substring(0, [Math]::Min(150, $l.Length)) }) -join "`n"
+        "🚨 **CRASH**: la última partida no llegó a terminar (se apagó o se colgó el PC, o se cerró todo de golpe).`n```````n$($fin -replace '```', "'''")`n``````"
+    } else { '🕓 Informe atrasado de la última partida' }
+    Enviar-Informe $cab (Resumen-Partida)
 }
 
 # ------------------------------------------------------------------ el perfil, a tu colega por el mismo Discord
@@ -2037,6 +2077,7 @@ try {
             # Accesos con el nombre nuevo y, ya con la ventana a la vista, mirar si hay version nueva.
             $win.Add_ContentRendered({
                 try { Buscar-Wisky $true } catch {}
+                try { Revisar-InformePendiente } catch {}
                 try { Revisar-PerfilPendiente } catch {}
                 try { Pedir-Perfil } catch {}
             })
@@ -2300,6 +2341,10 @@ try {
                 try { Pintar-Ultima } catch {}
                 $script:statsHechas = $false
                 $significado = Significado-Salida $codigo
+                if ($equipo -eq 'amigo') {
+                    # Antes del mensaje, para que llegue aunque lo deje abierto.
+                    try { if ((Leer-Informes).activo -ne '0') { Enviar-Informe (Cabecera-Fin $codigo $significado) $resumen } } catch {}
+                }
                 if ($significado) {
                     Poner-Estado 'Cerrado con error' '#F87171' 'La partida terminó con un error.'
                     $null = Aviso ("$significado`n`n$resumen$(Final-Log)$(Pista-Mods)") 'Error'
@@ -2316,15 +2361,6 @@ try {
                         }
                     } catch {}
                     $null = Aviso $resumen
-                }
-                if ($equipo -eq 'amigo') {
-                    try {
-                        $inf = Leer-Informes
-                        if ($inf.activo -ne '0' -and (Webhook-Valido $inf.url)) {
-                            $cab = $(if ($significado) { "❌ **Se cerró con error** (código $codigo): $significado" } else { '✅ Partida terminada bien' })
-                            Enviar-Informe $cab $resumen
-                        }
-                    } catch {}
                 }
                 if (Test-Path $script:marcaPgo) { Fin-Perfilado }
                 Estado-Perfil

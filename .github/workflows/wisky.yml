@@ -1,11 +1,11 @@
 # Compila y publica el WISKY sin usar ningun PC:
-#  - cada media hora mira el buzon de Discord; con un perfil nuevo compila la version optimizada y la publica;
+#  - cada 5 minutos (lo minimo que deja GitHub) mira el buzon de Discord; con un perfil nuevo compila la version optimizada y la publica;
 #  - rama publicar-lanzador: rehace el paquete con el lanzador de esa rama, sin compilar;
 #  - rama prueba: hace todo menos publicar (prueba-lanzador: lo mismo, sin compilar).
 name: WISKY
 on:
   schedule:
-    - cron: '11,41 * * * *'
+    - cron: '2-59/5 * * * *'
   push:
     branches: [prueba, prueba-lanzador, publicar-lanzador]
   workflow_dispatch:
@@ -133,6 +133,9 @@ jobs:
     if: ${{ always() && needs.mirar.outputs.modo != 'nada' && needs.mirar.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read   # para adjuntar el registro si algo falla
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
@@ -141,4 +144,5 @@ jobs:
           MODO: ${{ needs.mirar.outputs.modo }}
           BIEN: ${{ needs.publicar.result == 'success' }}
           TAG: ${{ needs.publicar.outputs.tag }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: python automatico/aviso.py

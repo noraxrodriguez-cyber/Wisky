@@ -23,8 +23,8 @@ al hacer el perfilado, el archivo `PERFIL-WISKY`. El enlace se guarda solo en es
 
 ## Compilación automática
 
-El lanzador deja el perfil en un mensaje fijo de Discord. [GitHub Actions](.github/workflows/wisky.yml) lo mira cada media
-hora: si es nuevo compila la versión optimizada, prueba el lanzador, comprueba el paquete y lo publica en `descargas`.
+El lanzador deja el perfil en un mensaje fijo de Discord. [GitHub Actions](.github/workflows/wisky.yml) lo mira cada 5
+minutos: si es nuevo compila la versión optimizada, prueba el lanzador, comprueba el paquete y lo publica en `descargas`.
 Necesita el secreto `WEBHOOK_FER`. Los datos de cada amigo están en `automatico/amigo.json`.
 
 ## Qué lleva

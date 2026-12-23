@@ -1,8 +1,8 @@
 {
-    "tag":  "v2026.12.23.1",
-    "fecha":  "2026-12-23T01:41:32.7915528+01:00",
-    "notas":  "WISKY v2026.12.23.1 (VODKA 0.9.0)\nTrae la 0.9.0 oficial. Al abrir WISKY te pedira una partida de perfilado de 15-20 minutos para optimizarla para tu PC.\nSe actualiza desde el lanzador: Herramientas \u003e Actualizar. Instalacion nueva: Instalar WISKY.exe.\nCodigo fuente: https://github.com/skuza-oss/vodka (GPL-3.0); los cambios estan en este repositorio.",
-    "url":  "https://raw.githubusercontent.com/noraxrodriguez-cyber/Wisky/descargas/WISKY-v2026.12.23.1.zip",
-    "tam":  51290497,
-    "sha":  "EEA44F0C1B36C0EBC50AC9265B302D95AD6CF16567519051E9A1E2BBB583A2C7"
+    "tag":  "v2026.12.23.2",
+    "fecha":  "2026-12-23T02:00:06.6515192+01:00",
+    "notas":  "WISKY Fernando v2026.12.23.2 (VODKA 0.9.0)\nTrae la 0.9.0 oficial. Al abrir WISKY te pedira una partida de perfilado de 15-20 minutos para optimizarla para tu PC; con el Discord de tu colega conectado, el archivo se le manda solo.\nSe actualiza desde el lanzador: Herramientas \u003e Actualizar. Instalacion nueva: Instalar WISKY.exe.\nCodigo fuente: https://github.com/skuza-oss/vodka (GPL-3.0); los cambios estan en este repositorio.",
+    "url":  "https://raw.githubusercontent.com/noraxrodriguez-cyber/Wisky/descargas/WISKY-v2026.12.23.2.zip",
+    "tam":  51292652,
+    "sha":  "0F14CC8FA5A3C55386652302D4CC3D986A670C88486CF19E0E8E04EA0631795C"
 }

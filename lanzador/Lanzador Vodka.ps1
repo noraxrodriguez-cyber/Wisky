@@ -1,12 +1,14 @@
-﻿# Lanzador de WISKY (VODKA para el amigo; version 3, Claude 21/12). Ventana con menu lateral:
-#   Jugar        modo, fps, opciones rapidas y resumen de la ultima partida.
+﻿# Lanzador de WISKY, para VODKA (Claude; aspecto nuevo y horas jugadas del 23/12). Portada con la ciudad a la hora que es y paginas:
+#   Jugar        horas jugadas, modo, fps, opciones rapidas, la ultima partida y la semana.
 #   Graficos     ajustes del juego (data\7952987A\settings.ini) y memoria de texturas (options.ini).
-#   Estadisticas tus ultimas partidas (logs\play.log y logs\anteriores) con sus fps, regularidad y tirones.
+#   Estadisticas horas, rachas, objetivos y cada partida (historial.csv, que se rellena solo con los registros).
 #   Partidas     guardados: verlos, copiarlos y volver a una copia.
-#   Herramientas version de VODKA (optimizada, sin PGO, oficial), ajuste solo de fps, carpetas, actualizaciones.
+#   Mods         VISE y los mods instalados.
+#   Herramientas actualizaciones, perfilado, version de VODKA, ajuste solo de fps y carpetas.
 # Las opciones de cada partida llegan al juego por user.ps1 (variables LANZADOR_*). Lo elegido se guarda en
 # lanzador.ini. Se abre con WISKY.exe (anclable a la barra de tareas) o con "Lanzador Vodka.cmd".
 # Con LANZADOR_PRUEBA=1 solo construye las ventanas y escribe el resultado en lanzador-prueba.txt (no se ve nada).
+# Con LANZADOR_CAPTURA=carpeta guarda ademas una imagen de cada pagina (LANZADOR_HORA pone la hora de la portada).
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Drawing
 
@@ -30,7 +32,8 @@ $script:win = $null
 
 # Para que PC es este lanzador: 'mio' (i7-12700KF + RTX 4060 Ti) o 'amigo' (Ryzen 7 2700X + RTX 3060, ver mas abajo).
 $equipo = 'mio'
-$nombreApp = 'VODKA'
+$nombreApp = 'WISKY'
+$amigo = ''
 $nombrePc = 'tu i7'
 $textoMemoria = 'Lo que VODKA reserva en la gráfica para texturas. Auto = el ajuste de VODKA para 8 GB.'
 $marcaPerfil = Join-Path $aqui 'bin\pgo-en-curso.txt'
@@ -38,24 +41,24 @@ $perfilDir = Join-Path $aqui 'perfil'
 $guiaPerfil = @'
 Perfilar (PGO) es enseñarle a VODKA qué partes del juego usas de verdad, para que al compilarlo las optimice mejor. No cambia los gráficos: el juego va algo más suelto, sobre todo en la ciudad.
 
-1. Pulsa "Perfilar otra vez". Se abre una ventana que compila un VODKA perfilador (unos 10 minutos).
+1. Pulsa el botón de perfilar. Se abre una ventana que compila un VODKA perfilador (unos 10 minutos).
 2. Cuando ponga LISTO, ve a Jugar y juega 15-20 minutos como siempre: ciudad, a pie y en coche. Irá algo más lento; es normal.
 3. Cierra el juego desde su ventana (la X o Alt+F4), no desde el Administrador de tareas.
 4. El lanzador te ofrece terminar: otra ventana compila unos 10 minutos y deja puesto el VODKA optimizado.
 
-Si algo sale mal, en Herramientas > Versión puedes volver a "Sin perfilar".
+Si algo sale mal, en Herramientas > Versión puedes volver a "Oficial 0.9.0".
 '@
 
 # Modos: fps reales (con Frame Generation salen el doble en pantalla). Medido el 20 y 21/12: 30 clavados.
 $modos = @(
-    [pscustomobject]@{ Id = 'sin-stream'; Fps = 30; Titulo = 'Jugar';              Nota = 'Lo más fluido sin directo'
-        Consejo = 'Con VODKA el juego aguanta 30 fps clavados (medido el 20 y 21/12).' },
+    [pscustomobject]@{ Id = 'sin-stream'; Fps = 30; Titulo = 'Normal';             Nota = 'Lo más fluido sin directo'
+        Consejo = 'El juego aguanta 30 fps clavados (medido del 20 al 23/12 con la 0.8.1).' },
     [pscustomobject]@{ Id = 'stream';     Fps = 27; Titulo = 'Transmitir';         Nota = 'Deja margen para Discord'
         Consejo = 'En Discord transmite a 720p y 30 fps: así le quitas menos gráfica al juego.' },
     [pscustomobject]@{ Id = 'estable';    Fps = 25; Titulo = 'Máxima estabilidad'; Nota = 'Lo más regular en todas partes'
         Consejo = 'El modo más regular de todos. Va bien también transmitiendo.' },
     [pscustomobject]@{ Id = 'maximo';     Fps = 33; Titulo = 'Máximos fps';        Nota = 'Sin probar todavía'
-        Consejo = 'Por encima de 30 aún no está medido: si el resumen dice que no aguanta, vuelve a Jugar.' }
+        Consejo = 'Por encima de 30 aún no está medido: si el resumen dice que no aguanta, vuelve a Normal.' }
 )
 
 # Ajustes del juego que se pueden cambiar en "Graficos": clave de settings.ini, titulo, explicacion y opciones
@@ -105,7 +108,7 @@ $nombreApp = "WISKY $amigo"
 $nombrePc = 'Ryzen 7 2700X'
 $textoMemoria = 'Lo que VODKA reserva en la gráfica para texturas. Con 12 GB, Auto va bien.'
 $modos = @(
-    [pscustomobject]@{ Id = 'sin-stream'; Fps = 25; Titulo = 'Jugar';              Nota = 'Lo más fluido sin directo'
+    [pscustomobject]@{ Id = 'sin-stream'; Fps = 25; Titulo = 'Normal';             Nota = 'Lo más fluido sin directo'
         Consejo = 'Si una partida no aguanta los fps, el lanzador los baja solo para la siguiente.' },
     [pscustomobject]@{ Id = 'stream';     Fps = 22; Titulo = 'Transmitir';         Nota = 'Deja margen para Discord'
         Consejo = 'En Discord transmite a 720p y 30 fps: así le quitas menos al juego.' },
@@ -115,7 +118,7 @@ $modos = @(
         Consejo = 'Más fps solo en zonas tranquilas: en la ciudad el procesador no llega.' }
 )
 foreach ($a in $ajustes) {
-    if ($a.Clave -eq 'frame_generator') { $a.Desc = 'En tu RTX 3060 solo funciona FSR (la de DLSS es para las RTX 40).'; $a.Op = @(@('fsr', 'FSR')) }
+    if ($a.Clave -eq 'frame_generator') { $a.Desc = 'En tu RTX 3060 solo funciona FSR (la de DLSS es para las RTX 40).'; $a.Op = @(, @('fsr', 'FSR')) }
     if ($a.Clave -eq 'texture_detail') { $a.Desc = 'Bajarlo libera memoria de la gráfica (tienes 12 GB: no hace falta).' }
 }
 $versiones = @(
@@ -132,36 +135,51 @@ Perfilar (PGO) es enseñarle a VODKA qué partes del juego usas de verdad en TU 
 5. Si tienes conectado el Discord de tu colega, se le manda solo; si no, mándaselo tú. Te llegará una actualización de WISKY: el lanzador te avisa al abrirse y la pones con un botón (Herramientas → Actualizar). Tus partidas no se tocan.
 '@
 
-# ------------------------------------------------------------------------------------------------ estilos comunes
+# ------------------------------------------------------------------------------------------------ aspecto
+# Colores: noche (fondo), panel, linea, crema (texto), malva (texto secundario) y ambar (lo que se pulsa o esta elegido).
+# La letra es Barlow (bin\fuentes, licencia OFL); si falta, Segoe UI.
+$dirFuentes = Join-Path $binDir 'fuentes'
+$fuente = 'Segoe UI Variable Text, Segoe UI'
+$fuenteT = 'Segoe UI Variable Display, Segoe UI'
+if (Test-Path (Join-Path $dirFuentes 'barlow-400.ttf')) {
+    $uriF = ([Uri]("$dirFuentes\")).AbsoluteUri
+    $fuente = "$uriF#Barlow, Segoe UI"
+    $fuenteT = "$uriF#Barlow Condensed, Segoe UI"
+}
+$animar = [System.Windows.SystemParameters]::ClientAreaAnimation
 $estilos = @'
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <LinearGradientBrush x:Key="Acento" StartPoint="0,0" EndPoint="1,1">
-    <GradientStop Color="#F59E0B" Offset="0"/>
-    <GradientStop Color="#FB923C" Offset="1"/>
-  </LinearGradientBrush>
-  <SolidColorBrush x:Key="Texto" Color="#F1F2F6"/>
-  <SolidColorBrush x:Key="Gris" Color="#9A9DAD"/>
-  <SolidColorBrush x:Key="FondoTarjeta" Color="#1C1E28"/>
-  <SolidColorBrush x:Key="Borde" Color="#2C2F3D"/>
+  <SolidColorBrush x:Key="Acento" Color="#FFB13D"/>
+  <SolidColorBrush x:Key="Tinta" Color="#2B1505"/>
+  <SolidColorBrush x:Key="Texto" Color="#FFF3E0"/>
+  <SolidColorBrush x:Key="Gris" Color="#B7A7C6"/>
+  <SolidColorBrush x:Key="FondoTarjeta" Color="#241B33"/>
+  <SolidColorBrush x:Key="Control" Color="#33274A"/>
+  <SolidColorBrush x:Key="Borde" Color="#3D2F52"/>
+  <Style x:Key="Foco">
+    <Setter Property="Control.Template">
+      <Setter.Value>
+        <ControlTemplate><Rectangle Margin="-2" RadiusX="8" RadiusY="8" Stroke="#FFF3E0" StrokeThickness="2"/></ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
 
   <Style x:Key="Tarjeta" TargetType="RadioButton">
     <Setter Property="Foreground" Value="{StaticResource Texto}"/>
     <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource Foco}"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="RadioButton">
-          <Border x:Name="b" CornerRadius="14" Background="{StaticResource FondoTarjeta}" BorderBrush="{StaticResource Borde}"
-                  BorderThickness="1.5" Padding="14,12" Margin="5">
+          <Border x:Name="b" CornerRadius="8" Background="Transparent" Padding="16,11,12,11" Margin="4">
             <ContentPresenter/>
           </Border>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="b" Property="Background" Value="#232636"/>
-            </Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#33274A"/></Trigger>
             <Trigger Property="IsChecked" Value="True">
-              <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Acento}"/>
-              <Setter TargetName="b" Property="Background" Value="#3B2A17"/>
+              <Setter TargetName="b" Property="Background" Value="{StaticResource Acento}"/>
+              <Setter Property="Foreground" Value="{StaticResource Tinta}"/>
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -172,26 +190,25 @@ $estilos = @'
   <Style x:Key="Interruptor" TargetType="CheckBox">
     <Setter Property="Foreground" Value="{StaticResource Texto}"/>
     <Setter Property="Cursor" Value="Hand"/>
-    <Setter Property="Margin" Value="0,5"/>
+    <Setter Property="Margin" Value="0,6"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource Foco}"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="CheckBox">
-          <Grid Background="Transparent">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*"/>
-              <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <ContentPresenter VerticalAlignment="Center" Margin="0,0,12,0"/>
-            <Border x:Name="pista" Grid.Column="1" Width="42" Height="24" CornerRadius="12" Background="#343747">
-              <Ellipse x:Name="bola" Width="18" Height="18" Margin="3,0" Fill="#C9CBD6" HorizontalAlignment="Left"/>
+          <Grid x:Name="g" Background="Transparent">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <ContentPresenter VerticalAlignment="Center" Margin="0,0,14,0"/>
+            <Border x:Name="pista" Grid.Column="1" Width="40" Height="22" CornerRadius="11" Background="#4A3B61">
+              <Ellipse x:Name="bola" Width="16" Height="16" Margin="3,0" Fill="#D9CCE6" HorizontalAlignment="Left"/>
             </Border>
           </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsChecked" Value="True">
               <Setter TargetName="pista" Property="Background" Value="{StaticResource Acento}"/>
               <Setter TargetName="bola" Property="HorizontalAlignment" Value="Right"/>
-              <Setter TargetName="bola" Property="Fill" Value="White"/>
+              <Setter TargetName="bola" Property="Fill" Value="{StaticResource Tinta}"/>
             </Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="g" Property="Opacity" Value="0.5"/></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
@@ -199,30 +216,23 @@ $estilos = @'
   </Style>
 
   <Style x:Key="Principal" TargetType="Button">
-    <Setter Property="Foreground" Value="White"/>
+    <Setter Property="Foreground" Value="{StaticResource Tinta}"/>
     <Setter Property="Cursor" Value="Hand"/>
-    <Setter Property="FontSize" Value="18"/>
-    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="FontSize" Value="26"/>
+    <Setter Property="FontWeight" Value="Bold"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource Foco}"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Border x:Name="b" CornerRadius="16" Background="{StaticResource Acento}" Height="58">
-            <Border.Effect>
-              <DropShadowEffect Color="#F59E0B" BlurRadius="22" ShadowDepth="0" Opacity="0.55"/>
-            </Border.Effect>
+          <Border x:Name="b" CornerRadius="12" Background="{StaticResource Acento}" Height="66">
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="b" Property="Opacity" Value="0.92"/>
-            </Trigger>
-            <Trigger Property="IsPressed" Value="True">
-              <Setter TargetName="b" Property="Opacity" Value="0.8"/>
-            </Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#FFC56B"/></Trigger>
+            <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Background" Value="#F09A1F"/></Trigger>
             <Trigger Property="IsEnabled" Value="False">
-              <Setter TargetName="b" Property="Background" Value="#2B2E3C"/>
-              <Setter TargetName="b" Property="Effect" Value="{x:Null}"/>
-              <Setter Property="Foreground" Value="#9A9DAD"/>
+              <Setter TargetName="b" Property="Background" Value="#4A3B61"/>
+              <Setter Property="Foreground" Value="#FFF3E0"/>
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -233,19 +243,39 @@ $estilos = @'
   <Style x:Key="Secundario" TargetType="Button">
     <Setter Property="Foreground" Value="{StaticResource Texto}"/>
     <Setter Property="Cursor" Value="Hand"/>
-    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource Foco}"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Border x:Name="b" CornerRadius="12" Background="{StaticResource FondoTarjeta}" BorderBrush="{StaticResource Borde}"
-                  BorderThickness="1" Padding="10,9" Margin="4">
+          <Border x:Name="b" CornerRadius="8" Background="{StaticResource Control}" Padding="14,9" Margin="4">
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="b" Property="Background" Value="#262938"/>
-              <Setter TargetName="b" Property="BorderBrush" Value="#454A60"/>
-            </Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#43345F"/></Trigger>
+            <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Background" Value="#2B2040"/></Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.5"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style x:Key="Acepta" TargetType="Button">
+    <Setter Property="Foreground" Value="{StaticResource Tinta}"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource Foco}"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="b" CornerRadius="8" Background="{StaticResource Acento}" Padding="14,9" Margin="4">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#FFC56B"/></Trigger>
+            <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Background" Value="#F09A1F"/></Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.5"/></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
@@ -253,21 +283,19 @@ $estilos = @'
   </Style>
 
   <Style x:Key="Icono" TargetType="Button">
-    <Setter Property="Foreground" Value="{StaticResource Gris}"/>
+    <Setter Property="Foreground" Value="{StaticResource Texto}"/>
     <Setter Property="Cursor" Value="Hand"/>
     <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
     <Setter Property="FontSize" Value="11"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource Foco}"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Border x:Name="b" CornerRadius="8" Background="Transparent" Width="34" Height="30">
+          <Border x:Name="b" CornerRadius="6" Background="Transparent" Width="36" Height="32">
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="b" Property="Background" Value="#2A2D3B"/>
-              <Setter Property="Foreground" Value="White"/>
-            </Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#66332A4A"/></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
@@ -275,36 +303,74 @@ $estilos = @'
   </Style>
 
   <Style x:Key="Paso" TargetType="Button" BasedOn="{StaticResource Icono}">
-    <Setter Property="FontSize" Value="12"/>
-    <Setter Property="Foreground" Value="{StaticResource Texto}"/>
+    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="b" CornerRadius="8" Background="{StaticResource Control}" Width="38" Height="38">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#43345F"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
   </Style>
 
   <Style x:Key="Lista" TargetType="ListBox">
     <Setter Property="Background" Value="{StaticResource FondoTarjeta}"/>
     <Setter Property="Foreground" Value="{StaticResource Texto}"/>
-    <Setter Property="BorderBrush" Value="{StaticResource Borde}"/>
-    <Setter Property="BorderThickness" Value="1"/>
-    <Setter Property="Padding" Value="4"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="Padding" Value="6"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ListBox">
+          <Border CornerRadius="12" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+            <ScrollViewer Focusable="False"><ItemsPresenter/></ScrollViewer>
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Setter Property="ItemContainerStyle">
+      <Setter.Value>
+        <Style TargetType="ListBoxItem">
+          <Setter Property="Foreground" Value="#FFF3E0"/>
+          <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="ListBoxItem">
+                <Border x:Name="b" CornerRadius="8" Background="Transparent" Padding="8,5"><ContentPresenter/></Border>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#2E2340"/></Trigger>
+                  <Trigger Property="IsSelected" Value="True"><Setter TargetName="b" Property="Background" Value="#43345F"/></Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+      </Setter.Value>
+    </Setter>
   </Style>
+
   <Style x:Key="Chip" TargetType="RadioButton">
-    <Setter Property="Foreground" Value="#C9CBD6"/>
+    <Setter Property="Foreground" Value="{StaticResource Texto}"/>
     <Setter Property="Cursor" Value="Hand"/>
-    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource Foco}"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="RadioButton">
-          <Border x:Name="b" CornerRadius="9" Background="#22242F" BorderBrush="#2E3140" BorderThickness="1" Padding="11,5" Margin="3">
+          <Border x:Name="b" CornerRadius="7" Background="{StaticResource Control}" Padding="13,6" Margin="3">
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="b" Property="Background" Value="#2A2D3D"/>
-            </Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#43345F"/></Trigger>
             <Trigger Property="IsChecked" Value="True">
               <Setter TargetName="b" Property="Background" Value="{StaticResource Acento}"/>
-              <Setter TargetName="b" Property="BorderBrush" Value="Transparent"/>
-              <Setter Property="Foreground" Value="White"/>
+              <Setter Property="Foreground" Value="{StaticResource Tinta}"/>
             </Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.5"/></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
@@ -312,25 +378,21 @@ $estilos = @'
   </Style>
 
   <Style x:Key="Nav" TargetType="RadioButton">
-    <Setter Property="Foreground" Value="#9A9DAD"/>
+    <Setter Property="Foreground" Value="#E6FFF3E0"/>
     <Setter Property="Cursor" Value="Hand"/>
-    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="FontSize" Value="16"/>
+    <Setter Property="FontWeight" Value="Medium"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource Foco}"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="RadioButton">
-          <Grid Margin="0,2">
-            <Border x:Name="b" CornerRadius="12" Background="Transparent" Padding="12,10">
-              <ContentPresenter VerticalAlignment="Center"/>
-            </Border>
-            <Border x:Name="marca" Width="4" CornerRadius="2" Margin="0,10" HorizontalAlignment="Left" Background="{StaticResource Acento}" Opacity="0"/>
+          <Grid Background="Transparent" Margin="0,0,24,0">
+            <ContentPresenter VerticalAlignment="Center" Margin="0,8,0,10"/>
+            <Border x:Name="marca" Height="3" CornerRadius="1.5" VerticalAlignment="Bottom" Background="{StaticResource Acento}" Opacity="0"/>
           </Grid>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="b" Property="Background" Value="#1D1F2A"/>
-              <Setter Property="Foreground" Value="#E4E6EE"/>
-            </Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="White"/></Trigger>
             <Trigger Property="IsChecked" Value="True">
-              <Setter TargetName="b" Property="Background" Value="#22243A"/>
               <Setter TargetName="marca" Property="Opacity" Value="1"/>
               <Setter Property="Foreground" Value="White"/>
             </Trigger>
@@ -338,6 +400,13 @@ $estilos = @'
         </ControlTemplate>
       </Setter.Value>
     </Setter>
+  </Style>
+
+  <Style TargetType="ToolTip">
+    <Setter Property="Background" Value="#33274A"/>
+    <Setter Property="Foreground" Value="#FFF3E0"/>
+    <Setter Property="BorderBrush" Value="#5A4777"/>
+    <Setter Property="Padding" Value="10,6"/>
   </Style>
 
   <Style TargetType="ScrollBar">
@@ -350,9 +419,7 @@ $estilos = @'
             <Track.Thumb>
               <Thumb>
                 <Thumb.Template>
-                  <ControlTemplate TargetType="Thumb">
-                    <Border CornerRadius="4" Background="#3A3D4E" Margin="1,0"/>
-                  </ControlTemplate>
+                  <ControlTemplate TargetType="Thumb"><Border CornerRadius="4" Background="#5A4777" Margin="1,0"/></ControlTemplate>
                 </Thumb.Template>
               </Thumb>
             </Track.Thumb>
@@ -364,58 +431,45 @@ $estilos = @'
 </ResourceDictionary>
 '@
 
-# Ventana con el marco comun (esquinas redondas, sombra, barra propia). $cuerpo es el XAML de dentro.
-
-function Nueva-Ventana([string]$titulo, [string]$cuerpo, [int]$ancho, [int]$alto = 0) {
+# Ventana con el marco comun. $cuerpo es el XAML de dentro; con -Entera ocupa tambien la franja de los botones.
+function Nueva-Ventana([string]$titulo, [string]$cuerpo, [int]$ancho, [int]$alto = 0, [switch]$Entera) {
     $tam = if ($alto -gt 0) { 'Height="{0}"' -f $alto } else { 'SizeToContent="Height"' }
+    $sitioBarra = if ($Entera) { 'HorizontalAlignment="Right"' } else { '' }
+    $margen = if ($Entera) { '0' } else { '0,44,0,0' }
+    $recorte = if ($Entera) { "<Grid.Clip><RectangleGeometry Rect=`"0,0,$($ancho - 28),$($alto - 28)`" RadiusX=`"14`" RadiusY=`"14`"/></Grid.Clip>" } else { '' }
     $xaml = @"
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="$titulo" Width="$ancho" $tam WindowStyle="None" AllowsTransparency="True"
-        Background="Transparent" ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
-        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" Foreground="#F1F2F6" UseLayoutRounding="True">
+        Background="Transparent" ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
+        FontFamily="$fuente" FontSize="15" Foreground="#FFF3E0" UseLayoutRounding="True">
   <Window.Resources>$estilos</Window.Resources>
-  <Border Margin="14" CornerRadius="20" BorderBrush="#2C2F3D" BorderThickness="1" ClipToBounds="True">
-    <Border.Background>
-      <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#171821" Offset="0"/>
-        <GradientStop Color="#101117" Offset="1"/>
-      </LinearGradientBrush>
-    </Border.Background>
-    <Border.Effect>
-      <DropShadowEffect BlurRadius="20" ShadowDepth="0" Opacity="0.6" Color="Black"/>
-    </Border.Effect>
-    <Grid>
-      <Ellipse Width="340" Height="340" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-170,-150,0" IsHitTestVisible="False">
-        <Ellipse.Fill>
-          <RadialGradientBrush>
-            <GradientStop Color="#55F59E0B" Offset="0"/>
-            <GradientStop Color="#00F59E0B" Offset="1"/>
-          </RadialGradientBrush>
-        </Ellipse.Fill>
-      </Ellipse>
-      <Ellipse Width="280" Height="280" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-140,0,0,-150" IsHitTestVisible="False">
-        <Ellipse.Fill>
-          <RadialGradientBrush>
-            <GradientStop Color="#33FB923C" Offset="0"/>
-            <GradientStop Color="#00FB923C" Offset="1"/>
-          </RadialGradientBrush>
-        </Ellipse.Fill>
-      </Ellipse>
-      <DockPanel>
-        <Grid x:Name="barra" DockPanel.Dock="Top" Height="40" Background="Transparent">
-          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,8,0" VerticalAlignment="Top">
-            <Button x:Name="bMin" Style="{StaticResource Icono}" Content="&#xE921;" ToolTip="Minimizar"/>
-            <Button x:Name="bCerrarV" Style="{StaticResource Icono}" Content="&#xE8BB;" ToolTip="Cerrar"/>
-          </StackPanel>
-        </Grid>
+  <Grid Margin="14">
+    <Border CornerRadius="14" Background="#1A1426">
+      <Border.Effect><DropShadowEffect BlurRadius="18" ShadowDepth="0" Opacity="0.55" Color="Black"/></Border.Effect>
+    </Border>
+    <Grid x:Name="raiz">
+      $recorte
+      <Grid Margin="$margen">
         $cuerpo
-      </DockPanel>
+      </Grid>
+      <Grid x:Name="barra" Height="44" VerticalAlignment="Top" Background="Transparent" $sitioBarra>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,8,0" VerticalAlignment="Top">
+          <Button x:Name="bMin" Style="{StaticResource Icono}" Content="&#xE921;" ToolTip="Minimizar"/>
+          <Button x:Name="bCerrarV" Style="{StaticResource Icono}" Content="&#xE8BB;" ToolTip="Cerrar"/>
+        </StackPanel>
+      </Grid>
     </Grid>
-  </Border>
+  </Grid>
 </Window>
 "@
     $w = [Windows.Markup.XamlReader]::Parse($xaml)
+    if ($Entera) {
+        # En pantallas pequenas (o con el tamano de Windows al 150 %) la ventana entera se encoge hasta caber.
+        $zona = [System.Windows.SystemParameters]::WorkArea
+        $k = [Math]::Min(1.0, [Math]::Min($zona.Width / $ancho, $zona.Height / $alto))
+        if ($k -lt 1 -and -not $env:LANZADOR_CAPTURA) { $w.Width = $ancho * $k; $w.Height = $alto * $k; $w.Content.LayoutTransform = New-Object System.Windows.Media.ScaleTransform($k, $k) }
+    }
     $w.FindName('barra').Add_MouseLeftButtonDown({ param($s, $e) try { $script:arrastrar = $s; ([Windows.Window]::GetWindow($s)).DragMove() } catch {} })
     $w.FindName('bMin').Add_Click({ param($s, $e) ([Windows.Window]::GetWindow($s)).WindowState = 'Minimized' })
     $w.FindName('bCerrarV').Add_Click({ param($s, $e) ([Windows.Window]::GetWindow($s)).Close() })
@@ -437,19 +491,19 @@ function Texto-Xml([string]$t) { return ([Security.SecurityElement]::Escape($t) 
 
 # Mensaje con el mismo aspecto. Con -SiNo devuelve $true si se pulsa "Si".
 function Aviso([string]$texto, [string]$tipo = 'Info', [switch]$SiNo) {
-    $color = switch ($tipo) { 'Error' { '#F87171' } 'Aviso' { '#FBBF24' } default { '#FB923C' } }
+    $color = switch ($tipo) { 'Error' { '#FF7A6B' } 'Aviso' { '#FFD166' } default { '#FFB13D' } }
     $botones = if ($SiNo) {
-        '<Button x:Name="bNo" Style="{StaticResource Secundario}" Content="Cancelar" Width="120"/>' +
-        '<Button x:Name="bSi" Style="{StaticResource Secundario}" Content="Sí" Width="120" Foreground="#FB923C"/>'
-    } else { '<Button x:Name="bSi" Style="{StaticResource Secundario}" Content="Vale" Width="120"/>' }
+        '<Button x:Name="bNo" Style="{StaticResource Secundario}" Content="Ahora no" MinWidth="120" IsCancel="True"/>' +
+        '<Button x:Name="bSi" Style="{StaticResource Acepta}" Content="Sí" MinWidth="120"/>'
+    } else { '<Button x:Name="bSi" Style="{StaticResource Acepta}" Content="Vale" MinWidth="120" IsDefault="True"/>' }
     $cuerpo = @"
-<StackPanel Margin="26,0,26,22">
-  <TextBlock Text="$nombreApp" FontSize="12" FontWeight="SemiBold" Foreground="$color" Margin="0,0,0,8"/>
-  <TextBlock Text="$(Texto-Xml $texto)" TextWrapping="Wrap" LineHeight="21" Foreground="#E4E6EE"/>
-  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">$botones</StackPanel>
+<StackPanel Margin="28,0,28,24">
+  <Border Width="36" Height="4" CornerRadius="2" Background="$color" HorizontalAlignment="Left" Margin="0,0,0,16"/>
+  <ScrollViewer MaxHeight="520" VerticalScrollBarVisibility="Auto"><TextBlock Text="$(Texto-Xml $texto)" TextWrapping="Wrap" LineHeight="22"/></ScrollViewer>
+  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,-4,0">$botones</StackPanel>
 </StackPanel>
 "@
-    $d = Nueva-Ventana $nombreApp $cuerpo 520
+    $d = Nueva-Ventana $nombreApp $cuerpo 560
     $script:respuesta = $false
     $d.FindName('bSi').Add_Click({ param($s, $e) $script:respuesta = $true; ([Windows.Window]::GetWindow($s)).Close() })
     if ($SiNo) { $d.FindName('bNo').Add_Click({ param($s, $e) ([Windows.Window]::GetWindow($s)).Close() }) }
@@ -509,7 +563,7 @@ function Analizar-Log([string]$ruta) {
     if (-not (Test-Path -LiteralPath $ruta)) { return $null }
     $esc = [char]27
     $reT = [regex]'(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?Z'
-    $primero = $null; $ultimo = $null; $cap = $null; $enJuego = $false; $generador = $null
+    $primero = $null; $ultimo = $null; $cap = $null; $enJuego = $false; $generador = $null; $previa = $null
     $fps = New-Object System.Collections.Generic.List[double]
     $p95 = New-Object System.Collections.Generic.List[double]
     $tirones = 0; $gordos = 0; $peor = 0; $errores = 0
@@ -517,12 +571,12 @@ function Analizar-Log([string]$ruta) {
     $sr = New-Object System.IO.StreamReader($fs)
     try {
         while ($null -ne ($raw = $sr.ReadLine())) {
+            if (-not $primero) { $m = $reT.Match($raw); if ($m.Success) { $primero = $m.Groups[1].Value } }
+            if ($raw.Length -gt 20) { $previa = $raw; if ($raw.Contains('Z')) { $conHora = $raw } }
+            # Casi todas las lineas no interesan: se descartan antes de limpiar los colores.
+            if (-not ($raw.Contains(' fps, ') -or $raw.Contains('ERROR') -or $raw.Contains('hitch: ') -or $raw.Contains('times between') -or $raw.Contains('LARP_FRAME_RATE') -or $raw.Contains('frame generation: '))) { continue }
+            $m = $reT.Match($raw); if ($m.Success) { $ultimo = $m.Groups[1].Value }
             $l = $raw -replace "$esc\[[0-9;]*m", ''
-            $m = $reT.Match($l)
-            if ($m.Success) {
-                if (-not $primero) { $primero = $m.Groups[1].Value }
-                $ultimo = $m.Groups[1].Value
-            }
             if (-not $cap -and $l -match 'frame_rate=(\d+) \(LARP_FRAME_RATE\)') { $cap = [int]$Matches[1] }
             if ($l -match '(DLSS|FSR) frame generation: (?:on|feature made|context made)') { $generador = $Matches[1] }
             if ($l.Contains(' ERROR ')) { $errores++ }
@@ -539,19 +593,25 @@ function Analizar-Log([string]$ruta) {
         }
     } finally { $sr.Close() }
     if (-not $primero) { return $null }
+    if ($conHora) { $m = $reT.Match($conHora); if ($m.Success -and $m.Groups[1].Value -gt "$ultimo") { $ultimo = $m.Groups[1].Value } }
+    if (-not $ultimo) { $ultimo = $primero }
     $estilo = [Globalization.DateTimeStyles]'AssumeUniversal, AdjustToUniversal'
     $ini = [datetime]::ParseExact($primero, "yyyy-MM-dd'T'HH:mm:ss", $inv, $estilo).ToLocalTime()
     $fin = [datetime]::ParseExact($ultimo, "yyyy-MM-dd'T'HH:mm:ss", $inv, $estilo).ToLocalTime()
-    $media = $null; $alLimite = $null
+    $media = $null; $alLimite = $null; $serie = @()
     if ($fps.Count -gt 0) {
         $media = ($fps | Measure-Object -Average).Average
         if ($cap) { $alLimite = @($fps | Where-Object { $_ -ge $cap - 0.3 }).Count / $fps.Count }
+        # 80 puntos para la grafica: el peor de cada tramo, para que se vean los bajones.
+        $paso = [Math]::Max(1, [int][Math]::Ceiling($fps.Count / 80))
+        for ($i = 0; $i -lt $fps.Count; $i += $paso) { $serie += ($fps.GetRange($i, [Math]::Min($paso, $fps.Count - $i)) | Measure-Object -Minimum).Minimum }
     }
     return [pscustomobject]@{
-        Inicio = $ini; Fin = $fin; Minutos = [int][Math]::Round(($fin - $ini).TotalMinutes)
-        Media = $media; Cap = $cap; AlLimite = $alLimite; Muestras = $fps.Count
+        Inicio = $ini; Fin = $fin; Minutos = [int][Math]::Floor(($fin - $ini).TotalMinutes); Seg = [int]($fin - $ini).TotalSeconds
+        Media = $media; Cap = $cap; AlLimite = $alLimite; Muestras = $fps.Count; Serie = $serie
         P95 = $(if ($p95.Count -gt 0) { Mediana $p95 } else { $null })
         Tirones = $tirones; Gordos = $gordos; Peor = $peor; Errores = $errores; Generador = $generador
+        Log = (Get-Item -LiteralPath $ruta).LastWriteTimeUtc.ToString('yyyyMMddHHmmss')
     }
 }
 
@@ -586,6 +646,7 @@ function Leer-Clave([string]$ruta, [string]$clave, [string]$porDefecto = 'defaul
     return $porDefecto
 }
 function Poner-Clave([string]$ruta, [string]$clave, [string]$valor) {
+    $null = New-Item -ItemType Directory -Force (Split-Path $ruta)
     $lineas = New-Object System.Collections.Generic.List[string]
     $hecho = $false
     if (Test-Path -LiteralPath $ruta) {
@@ -612,18 +673,260 @@ function Poner-Version($v) {
     Copy-Item (Join-Path $binDir $v.Archivo) $exeJuego -Force
 }
 
-# ------------------------------------------------------------------------------- partidas anteriores (estadisticas)
-function Partidas-Anteriores([int]$cuantas = 10) {
-    $logs = @()
-    if (Test-Path -LiteralPath $logPath) { $logs += Get-Item -LiteralPath $logPath }
-    if (Test-Path -LiteralPath $logsAnt) { $logs += @(Get-ChildItem -LiteralPath $logsAnt -Filter 'play-*.log' | Sort-Object Name -Descending) }
-    $res = New-Object System.Collections.Generic.List[object]
-    foreach ($f in $logs) {
-        if ($res.Count -ge $cuantas) { break }
-        try { $a = Analizar-Log $f.FullName } catch { continue }
-        if ($a -and $null -ne $a.Media -and $a.Minutos -ge 2) { $res.Add($a) }
+# ------------------------------------------------------------------------------- horas jugadas (historial.csv)
+# Una linea por partida. Se importan los logs que haya (play.log y logs\anteriores) y desde ahi se apunta cada partida al
+# acabar, asi que las horas se conservan aunque los logs viejos se borren. "log" es la hora del archivo: evita repetir.
+$historialPath = Join-Path $aqui 'historial.csv'
+$camposHist = 'inicio', 'seg', 'media', 'cap', 'limite', 'p95', 'tirones', 'gordos', 'peor', 'generador', 'errores', 'log'
+$script:historial = @()
+
+function Num-Inv($t) { if ("$t" -eq '') { return $null } return [double]::Parse("$t", $inv) }
+function Txt-Inv($n) { if ($null -eq $n) { return '' } return ([double]$n).ToString('0.####', $inv) }
+function Clave-Log([string]$f) { return (Get-Item -LiteralPath $f).LastWriteTimeUtc.ToString('yyyyMMddHHmmss') }
+
+function Leer-Historial {
+    $lista = New-Object System.Collections.Generic.List[object]
+    if (Test-Path -LiteralPath $historialPath) {
+        foreach ($l in @(Import-Csv -LiteralPath $historialPath -Encoding UTF8)) {
+            try {
+                $ini = [datetime]::ParseExact($l.inicio, 'yyyy-MM-dd HH:mm:ss', $inv); $seg = [int]$l.seg
+                $lista.Add([pscustomobject]@{ Inicio = $ini; Fin = $ini.AddSeconds($seg); Seg = $seg; Minutos = [int][Math]::Floor($seg / 60)
+                    Media = (Num-Inv $l.media); Cap = (Num-Inv $l.cap); AlLimite = (Num-Inv $l.limite); P95 = (Num-Inv $l.p95)
+                    Tirones = [int]$l.tirones; Gordos = [int]$l.gordos; Peor = (Num-Inv $l.peor); Generador = $l.generador; Errores = [int]$l.errores; Log = $l.log })
+            } catch {}
+        }
     }
-    return $res
+    $script:historial = @($lista | Sort-Object Inicio -Descending)
+}
+
+function Guardar-Historial {
+    $filas = @($script:historial | Sort-Object Inicio | ForEach-Object {
+        [pscustomobject][ordered]@{ inicio = $_.Inicio.ToString('yyyy-MM-dd HH:mm:ss', $inv); seg = $_.Seg; media = (Txt-Inv $_.Media); cap = (Txt-Inv $_.Cap)
+            limite = (Txt-Inv $_.AlLimite); p95 = (Txt-Inv $_.P95); tirones = $_.Tirones; gordos = $_.Gordos; peor = (Txt-Inv $_.Peor)
+            generador = $_.Generador; errores = $_.Errores; log = $_.Log } })
+    if ($filas.Count -eq 0) { return }
+    $tmp = "$historialPath.nuevo"
+    $filas | Export-Csv -LiteralPath $tmp -NoTypeInformation -Encoding UTF8
+    Move-Item -LiteralPath $tmp -Destination $historialPath -Force
+}
+
+# Anade partidas ya analizadas. La misma partida (empieza a la vez) se queda con la version mas larga.
+function Apuntar-Partidas($nuevas) {
+    $cambio = $false
+    foreach ($a in @($nuevas)) {
+        if (-not $a -or $a.Seg -lt 60) { continue }
+        $igual = @($script:historial | Where-Object { [Math]::Abs(($_.Inicio - $a.Inicio).TotalSeconds) -lt 5 }) | Select-Object -First 1
+        if ($igual) {
+            if ($igual.Seg -ge $a.Seg -and $igual.Log -eq $a.Log) { continue }
+            if ($igual.Seg -gt $a.Seg) { continue }
+            $script:historial = @($script:historial | Where-Object { $_ -ne $igual })
+        }
+        $script:historial = @(@($script:historial) + $a | Sort-Object Inicio -Descending); $cambio = $true
+    }
+    if ($cambio) { Guardar-Historial }
+}
+
+function Logs-Sin-Apuntar {
+    $ya = @{}; foreach ($h in $script:historial) { $ya["$($h.Log)"] = 1 }
+    $logs = @()
+    if ((Test-Path -LiteralPath $logPath) -and -not (Juego-Abierto)) { $logs += $logPath }
+    if (Test-Path -LiteralPath $logsAnt) { $logs += @(Get-ChildItem -LiteralPath $logsAnt -Filter 'play-*.log' | ForEach-Object FullName) }
+    return @($logs | Where-Object { -not $ya.ContainsKey((Clave-Log $_)) })
+}
+
+function Rachas {
+    $dias = @($script:historial | ForEach-Object { $_.Inicio.Date } | Sort-Object -Unique)
+    $mejor = 0; $va = 0; $antes = $null
+    foreach ($d in $dias) {
+        $va = $(if ($antes -and ($d - $antes).Days -eq 1) { $va + 1 } else { 1 })
+        if ($va -gt $mejor) { $mejor = $va }
+        $antes = $d
+    }
+    # La racha sigue viva si jugaste hoy o ayer.
+    $ahora = $(if ($antes -and ((Get-Date).Date - $antes).Days -le 1) { $va } else { 0 })
+    return [pscustomobject]@{ Ahora = $ahora; Mejor = $mejor; Dias = $dias.Count }
+}
+
+function Totales {
+    $h = $script:historial; $hoy = (Get-Date).Date
+    $lunes = $hoy.AddDays(-((([int]$hoy.DayOfWeek) + 6) % 7))
+    $suma = { param($l) [long](@($l) | Measure-Object -Property Seg -Sum).Sum }
+    $r = Rachas
+    return [pscustomobject]@{
+        Total = & $suma $h; Partidas = $h.Count
+        Hoy = & $suma @($h | Where-Object { $_.Inicio.Date -eq $hoy })
+        Semana = & $suma @($h | Where-Object { $_.Inicio -ge $lunes })
+        Larga = [long](@($h) | Measure-Object -Property Seg -Maximum).Maximum
+        Racha = $r.Ahora; MejorRacha = $r.Mejor; Dias = $r.Dias; Lunes = $lunes
+        Desde = $(if ($h.Count) { $h[-1].Inicio } else { $null })
+    }
+}
+function Seg-Dia([datetime]$d) { return [long](@($script:historial | Where-Object { $_.Inicio.Date -eq $d.Date }) | Measure-Object -Property Seg -Sum).Sum }
+
+function Duracion([long]$s) {
+    $h = [long][Math]::Floor($s / 3600); $m = [long][Math]::Floor(($s % 3600) / 60)
+    if ($h -eq 0) { return "$m min" }
+    if ($m -eq 0) { return "$h h" }
+    return "$h h $m min"
+}
+
+# Objetivos: nombre, que hay que hacer, lo que llevas y lo que hace falta.
+function Objetivos {
+    $t = Totales; $h = $script:historial
+    $hay = { param($c) $(if (@($h | Where-Object $c).Count) { 1 } else { 0 }) }
+    $horas = $t.Total / 3600.0
+    $o = @(
+        @('Recién llegado', 'Juega tu primera hora', $horas, 1, 'h'),
+        @('Vecino del barrio', 'Llega a 10 horas', $horas, 10, 'h'),
+        @('Te conocen todos', 'Llega a 50 horas', $horas, 50, 'h'),
+        @('La ciudad es tuya', 'Llega a 100 horas', $horas, 100, 'h'),
+        @('Tres seguidos', 'Juega 3 días seguidos', $t.MejorRacha, 3, 'días'),
+        @('Semana completa', 'Juega 7 días seguidos', $t.MejorRacha, 7, 'días'),
+        @('Asiduo', 'Juega 50 partidas', $t.Partidas, 50, 'partidas'),
+        @('Ave nocturna', 'Empieza una partida entre las 2 y las 6', (& $hay { $_.Inicio.Hour -ge 2 -and $_.Inicio.Hour -lt 6 }), 1, ''),
+        @('Con el sol', 'Empieza una partida entre las 6 y las 9', (& $hay { $_.Inicio.Hour -ge 6 -and $_.Inicio.Hour -lt 9 }), 1, ''),
+        @('Viaje largo', 'Juega 2 horas en una partida', ($t.Larga / 3600.0), 2, 'h'),
+        @('Como la seda', 'Media hora sin un solo tirón', (& $hay { $_.Seg -ge 1800 -and $_.Tirones -eq 0 -and $null -ne $_.Media }), 1, ''),
+        @('Clavado', 'Media hora con los fps clavados', (& $hay { $_.Seg -ge 1800 -and $_.AlLimite -ge 0.98 }), 1, '')
+    )
+    foreach ($x in $o) {
+        $p = [Math]::Min(1.0, [double]$x[2] / $x[3])
+        [pscustomobject]@{ Nombre = $x[0]; Que = $x[1]; Hecho = ($p -ge 1); Parte = $p; Meta = $x[3]
+            Lleva = $(if ($p -ge 1) { 'Conseguido' } elseif ($x[4]) { '{0:0.#} de {1} {2}' -f ([Math]::Floor([double]$x[2] * 10) / 10), $x[3], $x[4] } else { 'Pendiente' }) }
+    }
+}
+
+# ------------------------------------------------------------------------------------------------ la ciudad de la portada
+# Dibujo propio (vectores): costa, ciudad y puente que cambian con la hora de verdad. Amanece y anochece cuando toca segun
+# la fecha (a la latitud de Espana), de noche se encienden las ventanas y pasa algun coche por el puente.
+function Mezcla([string]$a, [string]$b, [double]$t) {
+    $r = '#'
+    foreach ($i in 1, 3, 5) {
+        $x = [Convert]::ToInt32($a.Substring($i, 2), 16); $y = [Convert]::ToInt32($b.Substring($i, 2), 16)
+        $r += ([int][Math]::Round($x + ($y - $x) * $t)).ToString('X2')
+    }
+    return $r
+}
+function N([double]$x) { return $x.ToString('0.#', $inv) }
+
+function Horas-Sol([datetime]$d) {
+    $dec = -23.44 * [Math]::Cos(2 * [Math]::PI * ($d.DayOfYear + 10) / 365) * [Math]::PI / 180
+    $medio = [Math]::Acos(-[Math]::Tan(40 * [Math]::PI / 180) * [Math]::Tan($dec)) * 12 / [Math]::PI
+    $cenit = 13.25 + $(if ($d.IsDaylightSavingTime()) { 1 } else { 0 })
+    return @(($cenit - $medio), ($cenit + $medio))
+}
+
+function Escena-Xaml([double]$hora, [int]$W = 1112, [int]$H = 330) {
+    $sol = Horas-Sol (Get-Date); $sale = $sol[0]; $pone = $sol[1]
+    #          hora           cielo arriba, medio, horizonte  mar arriba, mar abajo  lejos     cerca     luz (noche 1, dia 0)
+    $noche = @('#0A0E2A', '#1D1B4C', '#46306E', '#2A2558', '#0D0F2B', '#211C48', '#0E0B22', 1.0)
+    $alba  = @('#2B2A68', '#B4587F', '#FFB581', '#C9788A', '#33295C', '#6A4676', '#2A1C3F', 0.55)
+    $dia   = @('#2E79BE', '#7FBCE0', '#DCEFF0', '#5FA9C9', '#2B6C96', '#7E9FBB', '#33566F', 0.0)
+    $ocaso = @('#3B1F63', '#D44A6C', '#FFA24F', '#E0705F', '#3A1E50', '#7B2F5E', '#2A1238', 0.75)
+    $claves = @(@(0.0, $noche), @(($sale - 1.1), $noche), @($sale, $alba), @(($sale + 1.8), $dia), @(($pone - 1.9), $dia), @(($pone - 0.1), $ocaso), @(($pone + 1.2), $noche), @(24.0, $noche))
+    for ($i = 0; $i -lt $claves.Count - 1; $i++) { if ($hora -ge $claves[$i][0] -and $hora -le $claves[$i + 1][0]) { break } }
+    $ta = ($hora - $claves[$i][0]) / [Math]::Max(0.01, $claves[$i + 1][0] - $claves[$i][0])
+    $col = for ($k = 0; $k -lt 7; $k++) { Mezcla $claves[$i][1][$k] $claves[$i + 1][1][$k] $ta }
+    $osc = $claves[$i][1][7] + ($claves[$i + 1][1][7] - $claves[$i][1][7]) * $ta
+    $hz = 236
+    $s = New-Object System.Text.StringBuilder
+    [void]$s.Append("<Canvas xmlns=`"http://schemas.microsoft.com/winfx/2006/xaml/presentation`" xmlns:x=`"http://schemas.microsoft.com/winfx/2006/xaml`" Width=`"$W`" Height=`"$H`" ClipToBounds=`"True`" IsHitTestVisible=`"False`">")
+    [void]$s.Append("<Rectangle Width=`"$W`" Height=`"$hz`"><Rectangle.Fill><LinearGradientBrush StartPoint=`"0,0`" EndPoint=`"0,1`"><GradientStop Color=`"$($col[0])`" Offset=`"0`"/><GradientStop Color=`"$($col[1])`" Offset=`"0.62`"/><GradientStop Color=`"$($col[2])`" Offset=`"1`"/></LinearGradientBrush></Rectangle.Fill></Rectangle>")
+    $script:semilla = 7
+    $azar = { $script:semilla = ($script:semilla * 16807L) % 2147483647L; $script:semilla / 2147483647.0 }
+    # Estrellas
+    if ($osc -gt 0.6) {
+        $g = ''
+        for ($i = 0; $i -lt 110; $i++) { $x = (& $azar) * $W; $y = [Math]::Pow((& $azar), 1.5) * 170; $r = 0.5 + (& $azar) * 0.8; $g += "M$(N $x),$(N ($y - $r)) a$(N $r),$(N $r) 0 1 0 0.01,0 z " }
+        [void]$s.Append("<Path Fill=`"#FFF3E0`" Opacity=`"$((($osc - 0.6) * 2).ToString('0.##', $inv))`" Data=`"$g`"/>")
+    }
+    $script:semilla = 4242
+    # Sol o luna, con su brillo
+    $esDia = ($hora -ge $sale - 0.3 -and $hora -le $pone + 0.3)
+    if ($esDia) { $f = ($hora - $sale) / ($pone - $sale); $ax = 250 + $f * 560; $ay = $hz + 6 - [Math]::Sin([Math]::Max(0.0, [Math]::Min(1.0, $f)) * [Math]::PI) * 190; if ($f -lt 0 -or $f -gt 1) { $ay = $hz + 26 } }
+    else { $des = $(if ($hora -gt 12) { $hora - $pone } else { $hora + 24 - $pone }); $f = $des / (24 - $pone + $sale); $ax = 330 + $f * 420; $ay = 150 - [Math]::Sin($f * [Math]::PI) * 80 }
+    $bajo = [Math]::Max(0.0, 1 - ($hz - $ay) / 120)
+    $cSol = $(if ($esDia) { Mezcla '#FFF6D8' '#FFD27A' ([Math]::Min(1.0, $bajo)) } else { '#F4EBDD' })
+    $rSol = $(if ($esDia) { 26 + 20 * [Math]::Min(1.0, $bajo) } else { 15 })
+    $rb = $rSol * $(if ($esDia) { 6 } else { 5 })
+    [void]$s.Append("<Ellipse Canvas.Left=`"$(N ($ax - $rb))`" Canvas.Top=`"$(N ($ay - $rb))`" Width=`"$(N (2 * $rb))`" Height=`"$(N (2 * $rb))`"><Ellipse.Fill><RadialGradientBrush><GradientStop Color=`"$($cSol -replace '#', '#88')`" Offset=`"0`"/><GradientStop Color=`"$($cSol -replace '#', '#00')`" Offset=`"1`"/></RadialGradientBrush></Ellipse.Fill></Ellipse>")
+    if ($esDia) { [void]$s.Append("<Ellipse Canvas.Left=`"$(N ($ax - $rSol))`" Canvas.Top=`"$(N ($ay - $rSol))`" Width=`"$(N (2 * $rSol))`" Height=`"$(N (2 * $rSol))`" Fill=`"$cSol`"/>") }
+    else { [void]$s.Append("<Path Fill=`"$cSol`" Data=`"M$(N ($ax + 6)),$(N ($ay - 14)) A15,15 0 1 0 $(N ($ax + 14)),$(N ($ay + 6)) A12.5,12.5 0 0 1 $(N ($ax + 6)),$(N ($ay - 14)) z`"/>") }
+    # Dos hileras de edificios: el centro queda hacia la derecha y la izquierda, baja, para que se lea el texto.
+    foreach ($fila in 0, 1) {
+        $g = ''; $v = ''; $x = $(if ($fila) { 455.0 } else { 300.0 })
+        while ($x -lt $W + 10) {
+            $an = 16 + (& $azar) * $(if ($fila) { 30 } else { 24 })
+            $c = [Math]::Exp(-[Math]::Pow(($x - 735) / 190, 2))
+            $al = $(if ($fila) { 10 + (& $azar) * 34 + $c * (22 + (& $azar) * 62) } else { 14 + (& $azar) * 30 + $c * (48 + (& $azar) * 92) })
+            $y = $hz - $al
+            $g += "M$(N $x),$hz V$(N $y) h$(N $an) V$hz z "
+            $rem = & $azar
+            if ($al -gt 60 -and $rem -gt 0.62) { $g += "M$(N ($x + $an / 2 - 0.8)),$(N $y) v-$(N (10 + $rem * 14)) h1.6 V$(N $y) z " }
+            elseif ($al -gt 45 -and $rem -lt 0.35) { $g += "M$(N ($x + 3)),$(N $y) L$(N ($x + $an / 2)),$(N ($y - 9)) L$(N ($x + $an - 3)),$(N $y) z " }
+            for ($vy = $y + 6; $vy -lt $hz - 6; $vy += 7) { for ($vx = $x + 3.5; $vx -lt $x + $an - 4; $vx += 5.5) { if ((& $azar) -gt $(if ($fila) { 0.62 } else { 0.7 })) { $v += "M$(N $vx),$(N $vy) h2.4 v3 h-2.4 z " } } }
+            $x += $an + $(if ((& $azar) -gt 0.7) { 3 + (& $azar) * 8 } else { 0.6 })
+        }
+        [void]$s.Append("<Path Fill=`"$($col[5 + $fila])`" Data=`"$g`"/>")
+        if ($osc -gt 0.35 -and $v) { [void]$s.Append("<Path Fill=`"$(if ($fila) { '#FFC96B' } else { '#FFB07A' })`" Opacity=`"$([Math]::Min(0.95, ($osc - 0.35) * 1.5).ToString('0.##', $inv))`" Data=`"$v`"/>") }
+    }
+    # Mar con el reflejo del sol
+    [void]$s.Append("<Rectangle Canvas.Top=`"$hz`" Width=`"$W`" Height=`"$($H - $hz)`"><Rectangle.Fill><LinearGradientBrush StartPoint=`"0,0`" EndPoint=`"0,1`"><GradientStop Color=`"$($col[3])`" Offset=`"0`"/><GradientStop Color=`"$($col[4])`" Offset=`"1`"/></LinearGradientBrush></Rectangle.Fill></Rectangle>")
+    $g = ''
+    for ($k = 0; $k -lt 15; $k++) { $y = $hz + 3 + $k * $k * 0.42; $l = (10 + $k * 5.5) * (0.55 + (& $azar) * 0.8); $dx = ((& $azar) - 0.5) * (4 + $k * 3); $g += "M$(N ($ax + $dx - $l / 2)),$(N $y) h$(N $l) v$(N (1 + $k * 0.12)) h-$(N $l) z " }
+    [void]$s.Append("<Path Fill=`"$cSol`" Opacity=`"$(if ($esDia) { '0.55' } else { '0.28' })`" Data=`"$g`"/>")
+    if ($osc -gt 0.5) {
+        $g = ''
+        for ($k = 0; $k -lt 46; $k++) { $x = 480 + (& $azar) * 560; $y = $hz + 3 + (& $azar) * 34; $l = 3 + (& $azar) * 13; $g += "M$(N $x),$(N $y) h$(N $l) v1.1 h-$(N $l) z " }
+        [void]$s.Append("<Path Fill=`"#FFC96B`" Opacity=`"$((($osc - 0.4) * 0.65).ToString('0.##', $inv))`" Data=`"$g`"/>")
+    }
+    # Puente hasta la ciudad
+    $g = "M0,222 L470,229 V232.5 L0,227 z "
+    for ($x = 26; $x -lt 470; $x += 44) { $g += "M$x,$(N (225 + $x * 0.013)) h4 V$(N ($hz + 5 - $x * 0.008)) h-4 z " }
+    [void]$s.Append("<Path Fill=`"$($col[6])`" Data=`"$g`"/>")
+    if ($osc -gt 0.35) { $g = ''; for ($x = 14; $x -lt 465; $x += 33) { $y = 217 + $x * 0.0149; $g += "M$x,$(N $y) h1.2 v5 h-1.2 z M$(N ($x - 0.8)),$(N ($y - 1.4)) h2.8 v1.8 h-2.8 z " }; [void]$s.Append("<Path Fill=`"#FFD995`" Opacity=`"0.8`" Data=`"$g`"/>") }
+    [void]$s.Append("<Canvas x:Name=`"coche`" Canvas.Left=`"120`" Canvas.Top=`"0`"><Path Fill=`"$(if ($osc -gt 0.35) { '#FFF6D8' } else { '#FFF3E0' })`" Data=`"M0,221.4 h6 v1.8 h-6 z`"/><Path Fill=`"#FF6B5E`" Data=`"M-3,221.4 h2.4 v1.8 h-2.4 z`"/></Canvas>")
+    # Palmeras en primer plano
+    $palma = { param($bx, $by, $alto, $incl, $esc)
+        $tx = $bx + $incl; $ty = $by - $alto
+        $q = "M$(N ($bx - 4 * $esc)),$(N $by) Q$(N ($bx + $incl * 0.1)),$(N ($by - $alto * 0.55)) $(N ($tx - 1.5 * $esc)),$(N $ty) h$(N (3 * $esc)) Q$(N ($bx + $incl * 0.1 + 6 * $esc)),$(N ($by - $alto * 0.5)) $(N ($bx + 5 * $esc)),$(N $by) z "
+        foreach ($h in @(-172, 50), @(-150, 56), @(-122, 50), @(-95, 40), @(-62, 50), @(-32, 56), @(-8, 52), @(165, 40), @(18, 40)) {
+            $a = $h[0] * [Math]::PI / 180; $l = $h[1] * $esc
+            $ex = $tx + [Math]::Cos($a) * $l; $ey = $ty + [Math]::Sin($a) * $l * 0.72 + $l * 0.34
+            $mx = $tx + [Math]::Cos($a) * $l * 0.52; $my = $ty + [Math]::Sin($a) * $l * 0.72 - $l * 0.12
+            $q += "M$(N $tx),$(N $ty) Q$(N $mx),$(N ($my - 5 * $esc)) $(N $ex),$(N $ey) Q$(N $mx),$(N ($my + 9 * $esc)) $(N $tx),$(N ($ty + 2)) z "
+        }
+        return $q
+    }
+    $pal = Mezcla $col[6] '#0B0714' 0.45
+    [void]$s.Append("<Path Fill=`"$pal`" Data=`"$(& $palma 1066 $H 214 -26 1.35)`"/><Path Fill=`"$pal`" Data=`"$(& $palma 1010 $H 150 18 1.0)`"/><Path Fill=`"$pal`" Data=`"M930,$H Q1020,$($H - 26) 1112,$($H - 20) V$H z`"/>")
+    [void]$s.Append('</Canvas>')
+    return $s.ToString()
+}
+
+function Hora-Escena {
+    $h = 0.0
+    if ($env:LANZADOR_HORA -and [double]::TryParse($env:LANZADOR_HORA, 'Float', $inv, [ref]$h)) { return $h }
+    return (Get-Date).TimeOfDay.TotalHours
+}
+function Pintar-Escena {
+    $e = [Windows.Markup.XamlReader]::Parse((Escena-Xaml (Hora-Escena)))
+    $script:c.escena.Child = $e
+    $script:coche = $e.FindName('coche')
+    if (-not $prueba -and $script:win.IsActive) { Mover-Coche $true }
+}
+# Un coche cruza el puente. Con las animaciones de Windows quitadas, o sin la ventana delante, se queda quieto.
+function Mover-Coche([bool]$anda) {
+    if (-not $script:coche) { return }
+    foreach ($m in @([System.Windows.Controls.Canvas]::LeftProperty, -12, 468), @([System.Windows.Controls.Canvas]::TopProperty, -1.6, 5.4)) {
+        $a = $null
+        if ($anda -and $animar) {
+            $a = New-Object System.Windows.Media.Animation.DoubleAnimation([double]$m[1], [double]$m[2], [Windows.Duration][TimeSpan]::FromSeconds(26))
+            $a.RepeatBehavior = [System.Windows.Media.Animation.RepeatBehavior]::Forever
+            [System.Windows.Media.Animation.Timeline]::SetDesiredFrameRate($a, 20)
+        }
+        $script:coche.BeginAnimation($m[0], $a)
+    }
 }
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -648,7 +951,7 @@ function Leer-Partidas {
         if ($nombre -match '^\((.+?)\)\s*(.*)$') { $tipo = $Matches[1]; $nombre = $Matches[2] }
         $fecha = [DateTimeOffset]::FromUnixTimeSeconds([BitConverter]::ToUInt32($b, 0x20)).LocalDateTime
         $lista.Add([pscustomobject]@{ Nombre = $nombre; Tipo = $tipo; Fecha = $fecha
-            Detalle = ('{0}  ·  {1:dd/MM/yyyy HH:mm}  ·  ranura {2}' -f $tipo, $fecha, [int]$c.Name.Substring(4, 4)) })
+            Detalle = ('{0}, {1:d \d\e MMMM} a las {1:H:mm}, ranura {2}' -f $tipo, $fecha, [int]$c.Name.Substring(4, 4)) })
     }
     return ($lista | Sort-Object Fecha -Descending)
 }
@@ -698,15 +1001,15 @@ function Elegir-Copia {
     if ($copias.Count -eq 0) { $null = Aviso 'Todavía no hay copias.'; return $null }
     $cuerpo = @'
 <StackPanel Margin="24,0,24,22">
-  <TextBlock Text="Elegir copia" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,12"/>
+  <TextBlock Text="¿A qué copia quieres volver?" FontSize="19" FontWeight="SemiBold" Margin="0,0,0,12"/>
   <ListBox x:Name="lista" Style="{StaticResource Lista}" Height="260"/>
   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
     <Button x:Name="bNo" Style="{StaticResource Secundario}" Content="Cancelar" Width="120"/>
-    <Button x:Name="bSi" Style="{StaticResource Secundario}" Content="Restaurar esta" Width="140" Foreground="#FB923C"/>
+    <Button x:Name="bSi" Style="{StaticResource Acepta}" Content="Volver a esta" MinWidth="140"/>
   </StackPanel>
 </StackPanel>
 '@
-    $d = Nueva-Ventana 'Elegir copia' $cuerpo 500
+    $d = Nueva-Ventana 'Elegir copia' $cuerpo 540
     $script:lbCopias = $d.FindName('lista')
     foreach ($c in $copias) { [void]$script:lbCopias.Items.Add((Descripcion-Copia $c)) }
     $script:lbCopias.SelectedIndex = 0
@@ -870,7 +1173,7 @@ function Boton-Perfilar([switch]$SinPreguntar) {
         $antes = Join-Path $binDir $(if ($equipo -eq 'mio') { 'vodka.exe.antes-pgo' } else { 'vodka.exe.normal' })
         if (Test-Path $antes) { Copy-Item $antes $exeJuego -Force }
         Remove-Item $marcaPerfil -Force
-        Poner-Estado 'Listo' '#34D399' "Perfilado cancelado: $nombreApp vuelve a ir normal."
+        Poner-Estado 'Listo' '#5FD6A2' "Perfilado cancelado: $nombreApp vuelve a ir normal."
         Estado-Perfil; $script:verHecha = $false; Marcar-Version
         return
     }
@@ -879,7 +1182,7 @@ function Boton-Perfilar([switch]$SinPreguntar) {
         if (-not (Test-Path $pgo1)) { throw "No encuentro $pgo1" }
         if (-not (Aviso "$guiaPerfil`n`n¿Empiezo? Se abre una ventana que compila unos 10 minutos." 'Info' -SiNo)) { return }
         Start-Process -FilePath $pgo1 -WorkingDirectory (Split-Path $pgo1)
-        Poner-Estado 'Compilando' '#FBBF24' 'Preparando el perfilado en otra ventana. Cuando ponga LISTO, pulsa Jugar.'
+        Poner-Estado 'Compilando' '#FFD166' 'Preparando el perfilado en otra ventana. Cuando ponga LISTO, pulsa Jugar.'
         $script:c.perfTexto.Text = 'Compilando el VODKA perfilador en otra ventana (unos 10 minutos). Cuando ponga LISTO, ve a Jugar.'
         $script:vigila.Start()
         return
@@ -891,7 +1194,7 @@ function Boton-Perfilar([switch]$SinPreguntar) {
     if (Test-Path $perfilDir) { Get-ChildItem $perfilDir -Filter *.profraw | Remove-Item -Force }
     Set-Content -LiteralPath $marcaPerfil -Value "perfilado $(Get-Date)"
     Estado-Perfil; $script:verHecha = $false; Marcar-Version
-    Poner-Estado 'Perfilando' '#FBBF24' 'Partida de perfilado: juega 15-20 min y cierra el juego desde su ventana.'
+    Poner-Estado 'Perfilando' '#FFD166' 'Partida de perfilado: juega 15-20 min y cierra el juego desde su ventana.'
     $script:c.navJugar.IsChecked = $true
 }
 
@@ -901,7 +1204,7 @@ function Fin-Perfilado {
         if (Aviso ('Partida de perfilado terminada. ¿Termino ahora el perfilado? Se abre una ventana y tarda unos 10 minutos; ' +
             'cuando ponga LISTO, VODKA ya irá optimizado para tu PC.') 'Info' -SiNo) {
             Start-Process -FilePath $pgo2 -WorkingDirectory (Join-Path $aqui 'pgo')
-            Poner-Estado 'Optimizando' '#FBBF24' 'Terminando el perfilado en otra ventana.'
+            Poner-Estado 'Optimizando' '#FFD166' 'Terminando el perfilado en otra ventana.'
         }
         return
     }
@@ -929,7 +1232,7 @@ function Fin-Perfilado {
         Remove-Item -LiteralPath $perfilPendiente -Force -ErrorAction SilentlyContinue
     }
     Start-Process explorer.exe -ArgumentList "/select,`"$zip`""
-    Poner-Estado 'Listo' '#34D399' 'Perfil guardado en el escritorio.'
+    Poner-Estado 'Listo' '#5FD6A2' 'Perfil guardado en el escritorio.'
     $null = Aviso ("¡Perfilado hecho! Te he dejado en el escritorio este archivo:`n`n$(Split-Path -Leaf $zip)`n`n" +
         "Mándaselo a tu colega (por Discord o WhatsApp, como archivo). Si te pasa su enlace de Discord y lo pegas en Herramientas → Pegar enlace, se manda solo.`n`n" +
         "Cuando lo tenga listo te llegará como actualización. Mientras tanto, $nombreApp ya vuelve a ir normal.")
@@ -983,12 +1286,12 @@ function Buscar-PerfilAmigo {
 function Compilar-Amigo([string]$perfil, [switch]$SinPreguntar) {
     $cmd = Join-Path $aqui 'amigo\compilar-amigo.cmd'
     if (-not (Test-Path $cmd)) { throw "No encuentro $cmd" }
-    $txt = if ($perfil) { "Compilo el VODKA de tu amigo con SU perfil ($(Split-Path -Leaf $perfil)).`n`n" } else { "Rehago el VODKA de tu amigo con el último perfil que haya (el suyo si ya te lo mandó; si no, el tuyo).`n`n" }
-    $txt += 'Se abre una ventana: tarda unos 10-25 minutos, deja Instalar WISKY.exe en tu escritorio y lo publica en GitHub para que a tu amigo le salga la actualización. Mejor no jugar mientras. ¿Empiezo?'
+    $txt = if ($perfil) { "Compilo el VODKA de tu amigo con SU perfil ($(Split-Path -Leaf $perfil)).`n`n" } else { "Rehago el VODKA de tu amigo con su perfil si ya te lo mandó; si no, con la $versionVodka oficial.`n`n" }
+    $txt += 'Se abre una ventana: tarda unos 10-25 minutos, deja Instalar WISKY.exe en tu escritorio y el paquete listo; luego dile a Claude «publica Wisky» para que a tu amigo le salga la actualización. Mejor no jugar mientras. ¿Empiezo?'
     if (-not $SinPreguntar -and -not (Aviso $txt 'Info' -SiNo)) { return }
     if ($perfil) { Start-Process -FilePath $cmd -ArgumentList "`"$perfil`"" -WorkingDirectory (Split-Path $cmd) }
     else { Start-Process -FilePath $cmd -WorkingDirectory (Split-Path $cmd) }
-    $script:c.herrEstado.Text = 'Compilando el WISKY de tu amigo en otra ventana. Al acabar se publica como actualización.'
+    $script:c.herrEstado.Text = 'Compilando el WISKY de tu amigo en otra ventana. Al acabar, dile a Claude «publica Wisky».'
 }
 
 
@@ -1072,8 +1375,8 @@ function Fila-Mod($m) {
     $sp = New-Object System.Windows.Controls.StackPanel
     $t1 = New-Object System.Windows.Controls.TextBlock -Property @{ Text = $m.Nombre; FontWeight = 'SemiBold'; TextTrimming = 'CharacterEllipsis' }
     $tipo = switch ($m.Tipo) { 'plugin' { 'Plugin de VISE' } 'script' { 'Script de VISE (Luau)' } default { 'Mod nativo' } }
-    $t2 = New-Object System.Windows.Controls.TextBlock -Property @{ Text = ('{0} · {1:N1} MB' -f $tipo, ($m.Tam / 1MB)); FontSize = 11
-        Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString('#8B8EA0') }
+    $t2 = New-Object System.Windows.Controls.TextBlock -Property @{ Text = ('{0}, {1:N1} MB' -f $tipo, ($m.Tam / 1MB)); FontSize = 13
+        Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString('#B7A7C6') }
     [void]$sp.Children.Add($t1); [void]$sp.Children.Add($t2)
     [void]$g.Children.Add($sp)
     $cb = New-Object System.Windows.Controls.CheckBox
@@ -1112,10 +1415,10 @@ function Rellenar-Mods {
         foreach ($m in $lista) { [void]$c.listaMods.Children.Add((Fila-Mod $m)) }
         if ($lista.Count -eq 0) {
             [void]$c.listaMods.Children.Add((New-Object System.Windows.Controls.TextBlock -Property @{ Text = 'No hay mods instalados.'
-                Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString('#8B8EA0') }))
+                Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString('#B7A7C6') }))
         }
         $act = @($lista | Where-Object Activo).Count
-        $c.modsCuenta.Text = "$($lista.Count) mods · $act activos"
+        $c.modsCuenta.Text = "$act de $($lista.Count) activos"
         $c.listaMods.IsEnabled = ($ev -ne 'off') -or @($lista | Where-Object Tipo -eq 'nativo').Count -gt 0
     } finally { $script:cargandoMods = $false }
 }
@@ -1277,7 +1580,7 @@ function Mostrar-Nueva($r) {
     $script:nueva = $r
     $script:c.actTexto.Text = "Hay una versión nueva: WISKY $($r.Tag) ($('{0:dd/MM}' -f $r.Fecha)). Tienes la $(Version-Local)."
     Texto-Boton $script:c.bAct 'Actualizar'
-    Poner-Estado 'Nueva versión' '#FB923C' "Hay WISKY $($r.Tag): Herramientas → Actualizar."
+    Poner-Estado 'Nueva versión' '#FFB13D' "Hay WISKY $($r.Tag): Herramientas → Actualizar."
 }
 
 function Buscar-Wisky([bool]$silencioso) {
@@ -1310,7 +1613,7 @@ function Actualizar-Wisky {
     $script:zipWisky = $zip
     $script:c.bAct.IsEnabled = $false; $script:c.jugar.IsEnabled = $false
     $script:c.actTexto.Text = "Descargando WISKY $($r.Tag)... (no cierres el lanzador)"
-    Poner-Estado 'Actualizando' '#FB923C' 'Descargando la versión nueva...'
+    Poner-Estado 'Actualizando' '#FFB13D' 'Descargando la versión nueva...'
     En-Fondo $bajarWisky @($r.Url, $zip) {
         param($hash, $err)
         try {
@@ -1333,7 +1636,7 @@ function Actualizar-Wisky {
         } catch {
             $script:c.bAct.IsEnabled = $true; $script:c.jugar.IsEnabled = $true
             $script:c.actTexto.Text = "No se pudo actualizar: $($_.Exception.Message)"
-            Poner-Estado 'Listo' '#34D399' 'La actualización no se hizo; sigues con la de antes.'
+            Poner-Estado 'Listo' '#5FD6A2' 'La actualización no se hizo; sigues con la de antes.'
             $null = Aviso "No se pudo actualizar: $($_.Exception.Message)`n`nSigues con la versión de antes." 'Error'
         }
     }
@@ -1553,7 +1856,7 @@ function Enviar-PerfilPendiente {
         return
     }
     $script:enviandoPerfil = $true
-    Poner-Estado 'Enviando' '#FBBF24' 'Mandando tu perfil a tu colega...'
+    Poner-Estado 'Enviando' '#FFD166' 'Mandando tu perfil a tu colega...'
     $texto = "🎯 **$amigoCorto** ha terminado la partida de perfilado (VODKA $versionVodka).`nDescarga este archivo con tu WISKY abierto y te preguntará si lo compila."
     En-Fondo $mandarPerfil @($i.url, $zip, $texto, "$amigoCorto (WISKY)", $buzon) {
         param($codigo, $err)
@@ -1561,10 +1864,10 @@ function Enviar-PerfilPendiente {
         if ($codigo -ge 200 -and $codigo -lt 300) {
             Remove-Item -LiteralPath $perfilPendiente -Force -ErrorAction SilentlyContinue
             Set-Content -LiteralPath $perfilEnviado -Value $script:perfilZip -Encoding UTF8
-            Poner-Estado 'Listo' '#34D399' 'Perfil enviado a tu colega.'
+            Poner-Estado 'Listo' '#5FD6A2' 'Perfil enviado a tu colega.'
             $null = Aviso "¡Perfil enviado! No tienes que hacer nada más.`n`nEn unas horas tendrás tu versión optimizada: el lanzador te avisará al abrirse."
         } else {
-            Poner-Estado 'Listo' '#34D399' 'No se pudo mandar el perfil.'
+            Poner-Estado 'Listo' '#5FD6A2' 'No se pudo mandar el perfil.'
             $null = Aviso ("No se pudo mandar el perfil ($(if ($err) { $err } else { "código $codigo" })). Lo intento otra vez la próxima vez que abras el lanzador.`n`n" +
                 "Si tienes prisa, mándale tú el archivo $($script:perfilZip), que está en tu escritorio.") 'Aviso'
         }
@@ -1593,33 +1896,29 @@ function Revisar-PerfilPendiente {
 
 # ------------------------------------------------------------------------------------------------ ventana principal
 $ico = 'FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"'
-function Nav([string]$nombre, [string]$glifo, [string]$texto) {
-    return @"
-<RadioButton x:Name="$nombre" Style="{StaticResource Nav}" GroupName="nav">
-  <StackPanel Orientation="Horizontal">
-    <TextBlock Text="$glifo" $ico FontSize="16" Width="26" VerticalAlignment="Center"/>
-    <TextBlock Text="$texto" VerticalAlignment="Center"/>
-  </StackPanel>
-</RadioButton>
-"@
-}
-function Tarjeta-Inicio([string]$margen = '0,0,0,12') { return "<Border CornerRadius=`"16`" Background=`"#1A1C26`" BorderBrush=`"#2A2D3B`" BorderThickness=`"1`" Padding=`"18,14`" Margin=`"$margen`">" }
-function Seccion([string]$t) { return "<TextBlock Text=`"$(Texto-Xml $t)`" FontSize=`"11`" FontWeight=`"SemiBold`" Foreground=`"#8B8EA0`" Margin=`"4,6,0,6`"/>" }
+$letraT = "FontFamily=`"$fuenteT`""
+function Nav([string]$nombre, [string]$texto, [string]$tecla) { return "<RadioButton x:Name=`"$nombre`" Style=`"{StaticResource Nav}`" GroupName=`"nav`" Content=`"$texto`" ToolTip=`"Ctrl+$tecla`"/>" }
+function Tarjeta-Inicio([string]$margen = '0,0,0,18') { return "<Border CornerRadius=`"12`" Background=`"{StaticResource FondoTarjeta}`" Padding=`"20,14`" Margin=`"$margen`">" }
+function Seccion([string]$t) { return "<TextBlock Text=`"$(Texto-Xml $t)`" $letraT FontSize=`"21`" FontWeight=`"SemiBold`" Margin=`"2,4,0,8`"/>" }
 function Fila([string]$titulo, [string]$desc, [string]$derecha) {
-    $d = if ($desc) { "<TextBlock Text=`"$(Texto-Xml $desc)`" FontSize=`"11`" Foreground=`"#8B8EA0`" TextWrapping=`"Wrap`"/>" } else { '' }
+    $d = if ($desc) { "<TextBlock Text=`"$(Texto-Xml $desc)`" FontSize=`"13`" Foreground=`"{StaticResource Gris}`" TextWrapping=`"Wrap`"/>" } else { '' }
     return @"
-<Grid Margin="0,6">
+<Grid Margin="0,7">
   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-  <StackPanel VerticalAlignment="Center" Margin="0,0,16,0"><TextBlock Text="$(Texto-Xml $titulo)" FontWeight="SemiBold"/>$d</StackPanel>
+  <StackPanel VerticalAlignment="Center" Margin="0,0,20,0"><TextBlock Text="$(Texto-Xml $titulo)" FontWeight="Medium"/>$d</StackPanel>
   <WrapPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">$derecha</WrapPanel>
 </Grid>
 "@
 }
 function Interruptor([string]$nombre, [string]$titulo, [string]$desc) {
-    return "<CheckBox x:Name=`"$nombre`" Style=`"{StaticResource Interruptor}`"><StackPanel><TextBlock Text=`"$(Texto-Xml $titulo)`"/><TextBlock Text=`"$(Texto-Xml $desc)`" FontSize=`"11`" Foreground=`"#8B8EA0`"/></StackPanel></CheckBox>"
+    return "<CheckBox x:Name=`"$nombre`" Style=`"{StaticResource Interruptor}`"><StackPanel><TextBlock Text=`"$(Texto-Xml $titulo)`" FontWeight=`"Medium`"/><TextBlock Text=`"$(Texto-Xml $desc)`" FontSize=`"13`" Foreground=`"{StaticResource Gris}`" TextWrapping=`"Wrap`"/></StackPanel></CheckBox>"
 }
 function Boton([string]$nombre, [string]$glifo, [string]$texto, [string]$tip = '') {
-    return "<Button x:Name=`"$nombre`" Style=`"{StaticResource Secundario}`" ToolTip=`"$(Texto-Xml $tip)`"><StackPanel Orientation=`"Horizontal`"><TextBlock Text=`"$glifo`" $ico FontSize=`"14`" Foreground=`"#FB923C`" VerticalAlignment=`"Center`" Margin=`"0,0,8,0`"/><TextBlock Text=`"$(Texto-Xml $texto)`" VerticalAlignment=`"Center`"/></StackPanel></Button>"
+    $t = if ($tip) { "ToolTip=`"$(Texto-Xml $tip)`"" } else { '' }
+    return "<Button x:Name=`"$nombre`" Style=`"{StaticResource Secundario}`" $t><StackPanel Orientation=`"Horizontal`"><TextBlock Text=`"$glifo`" $ico FontSize=`"14`" Foreground=`"{StaticResource Acento}`" VerticalAlignment=`"Center`" Margin=`"0,0,9,0`"/><TextBlock Text=`"$(Texto-Xml $texto)`" VerticalAlignment=`"Center`"/></StackPanel></Button>"
+}
+function Dato([string]$nombre, [string]$titulo, [int]$tam = 28, [string]$extra = '') {
+    return "<StackPanel $extra Margin=`"0,0,8,0`"><TextBlock x:Name=`"$nombre`" Text=`"–`" $letraT FontSize=`"$tam`" FontWeight=`"SemiBold`"/><TextBlock Text=`"$(Texto-Xml $titulo)`" FontSize=`"13`" Foreground=`"{StaticResource Gris}`" TextWrapping=`"Wrap`"/></StackPanel>"
 }
 
 # --- Pagina Jugar
@@ -1627,65 +1926,68 @@ $tarjetas = ''
 for ($i = 0; $i -lt $modos.Count; $i++) {
     $m = $modos[$i]
     $tarjetas += @"
-<RadioButton x:Name="modo$i" Style="{StaticResource Tarjeta}" GroupName="modo" Tag="$i">
+<RadioButton x:Name="modo$i" Style="{StaticResource Tarjeta}" GroupName="modo" Tag="$i" ToolTip="$(Texto-Xml $m.Consejo)">
   <StackPanel>
-    <TextBlock Text="$(Texto-Xml $m.Titulo)" FontSize="15" FontWeight="SemiBold"/>
-    <TextBlock x:Name="det$i" FontSize="12" Foreground="#FB923C" Margin="0,3,0,2"/>
-    <TextBlock Text="$(Texto-Xml $m.Nota)" FontSize="11" Foreground="#9A9DAD" TextWrapping="Wrap"/>
+    <TextBlock Text="$(Texto-Xml $m.Titulo)" FontWeight="SemiBold" FontSize="16"/>
+    <TextBlock x:Name="det$i" FontSize="13" Opacity="0.85"/>
   </StackPanel>
 </RadioButton>
 "@
 }
-function Dato([string]$nombre, [string]$titulo) {
-    return "<StackPanel Margin=`"0,0,8,0`"><TextBlock x:Name=`"$nombre`" Text=`"–`" FontSize=`"22`" FontWeight=`"SemiBold`"/><TextBlock Text=`"$(Texto-Xml $titulo)`" FontSize=`"11`" Foreground=`"#8B8EA0`"/></StackPanel>"
-}
 $pagJugar = @"
 <ScrollViewer x:Name="pagJugar" VerticalScrollBarVisibility="Auto">
-<StackPanel Margin="0,0,10,0">
-  <TextBlock Text="Jugar" FontSize="26" FontWeight="SemiBold"/>
-  <TextBlock x:Name="consejo" FontSize="12" Foreground="#8B8EA0" TextWrapping="Wrap" Margin="0,2,0,10"/>
-  <UniformGrid Columns="4" Margin="-5,0">$tarjetas</UniformGrid>
-  <Grid Margin="0,10,0,0">
-    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="1.6*"/></Grid.ColumnDefinitions>
-    $(Tarjeta-Inicio '0')
-      <StackPanel VerticalAlignment="Center">
-        <TextBlock Text="Fps reales" FontWeight="SemiBold"/>
-        <StackPanel Orientation="Horizontal" Margin="0,6,0,2" HorizontalAlignment="Left">
-          <Button x:Name="menos" Style="{StaticResource Paso}" Content="&#xE738;"/>
-          <TextBlock x:Name="numFps" Text="30" FontSize="30" FontWeight="SemiBold" Width="56" TextAlignment="Center" VerticalAlignment="Center"/>
-          <Button x:Name="mas" Style="{StaticResource Paso}" Content="&#xE710;"/>
-        </StackPanel>
-        <TextBlock x:Name="pantalla" FontSize="11" Foreground="#8B8EA0"/>
-      </StackPanel>
+<StackPanel>
+  <Border CornerRadius="12" Background="{StaticResource FondoTarjeta}"><UniformGrid Columns="4">$tarjetas</UniformGrid></Border>
+  <TextBlock x:Name="consejo" FontSize="13" Foreground="{StaticResource Gris}" TextWrapping="Wrap" Margin="4,8,0,12"/>
+  <Grid Height="262">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="300"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="300"/></Grid.ColumnDefinitions>
+    <Border CornerRadius="12" Background="{StaticResource FondoTarjeta}" Padding="20,14">
+      <DockPanel>
+        <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
+          <StackPanel VerticalAlignment="Center"><TextBlock Text="Fps reales" FontWeight="SemiBold"/><TextBlock x:Name="pantalla" FontSize="13" Foreground="{StaticResource Gris}"/></StackPanel>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="menos" Style="{StaticResource Paso}" Content="&#xE738;" ToolTip="Un fps menos"/>
+            <TextBlock x:Name="numFps" Text="30" $letraT FontSize="34" FontWeight="SemiBold" Width="50" TextAlignment="Center" VerticalAlignment="Center"/>
+            <Button x:Name="mas" Style="{StaticResource Paso}" Content="&#xE710;" ToolTip="Un fps más"/>
+          </StackPanel>
+        </Grid>
+        <UniformGrid Columns="1" Rows="3">
+          $(Interruptor 'chkFg' 'Frame Generation' 'El doble de imágenes en pantalla')
+          $(Interruptor 'chkCerrar' 'Cerrar lo que sobra' 'Nunca Discord ni SteelSeries')
+          $(Interruptor 'chkContador' 'Contador de fps' 'F9 lo quita o lo pone')
+        </UniformGrid>
+      </DockPanel>
     </Border>
-    <Border Grid.Column="2" CornerRadius="16" Background="#1A1C26" BorderBrush="#2A2D3B" BorderThickness="1" Padding="18,8">
-      <StackPanel>
-        $(Interruptor 'chkFg' 'Frame Generation' 'El doble de imágenes en pantalla')
-        $(Interruptor 'chkCerrar' 'Cerrar programas que sobran' 'Nunca Discord ni SteelSeries')
-        $(Interruptor 'chkContador' 'Contador de fps' 'F9 lo quita o lo pone')
-      </StackPanel>
+    <Border Grid.Column="2" CornerRadius="12" Background="{StaticResource FondoTarjeta}" Padding="20,14">
+      <DockPanel>
+        <Grid DockPanel.Dock="Top">
+          <TextBlock Text="Última partida" FontWeight="SemiBold"/>
+          <TextBlock x:Name="ultFecha" HorizontalAlignment="Right" FontSize="13" Foreground="{StaticResource Gris}"/>
+        </Grid>
+        <Grid DockPanel.Dock="Bottom">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="1.05*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="0.65*"/></Grid.ColumnDefinitions>
+          $(Dato 'ultFps' 'fps de media')
+          $(Dato 'ultClav' 'en su límite' 28 'Grid.Column="1" Background="Transparent" ToolTip="Parte de la partida en la que fue a los fps elegidos"')
+          $(Dato 'ultReg' 'regularidad' 28 'Grid.Column="2" Background="Transparent" ToolTip="El 95 % de las imágenes sale en menos de este tiempo. Cuanto menos, más suave"')
+          $(Dato 'ultTir' 'tirones' 28 'Grid.Column="3"')
+        </Grid>
+        <Border x:Name="ultGrafica" Margin="0,10,0,10"/>
+      </DockPanel>
+    </Border>
+    <Border Grid.Column="4" CornerRadius="12" Background="{StaticResource FondoTarjeta}" Padding="20,14">
+      <DockPanel>
+        <Grid DockPanel.Dock="Top">
+          <TextBlock Text="Esta semana" FontWeight="SemiBold"/>
+          <TextBlock x:Name="semTotal" HorizontalAlignment="Right" FontSize="13" Foreground="{StaticResource Gris}"/>
+        </Grid>
+        <StackPanel DockPanel.Dock="Bottom">
+          <Grid Margin="0,0,0,5"><TextBlock x:Name="metaNombre" FontSize="13" FontWeight="Medium"/><TextBlock x:Name="metaLleva" FontSize="13" HorizontalAlignment="Right" Foreground="{StaticResource Gris}"/></Grid>
+          <Border x:Name="metaBarra" Height="6"/>
+        </StackPanel>
+        <Border x:Name="semGrafica" Margin="0,10,0,10"/>
+      </DockPanel>
     </Border>
   </Grid>
-  <Button x:Name="jugar" Style="{StaticResource Principal}" Margin="0,14,0,14">
-    <StackPanel Orientation="Horizontal">
-      <TextBlock Text="&#xE768;" $ico FontSize="18" VerticalAlignment="Center" Margin="0,0,10,0"/>
-      <TextBlock x:Name="jugarTexto" Text="JUGAR" VerticalAlignment="Center"/>
-    </StackPanel>
-  </Button>
-  $(Tarjeta-Inicio '0')
-    <StackPanel>
-      <Grid>
-        <TextBlock Text="Última partida" FontWeight="SemiBold"/>
-        <TextBlock x:Name="ultFecha" HorizontalAlignment="Right" FontSize="11" Foreground="#8B8EA0"/>
-      </Grid>
-      <UniformGrid Columns="4" Margin="0,10,0,0">
-        $(Dato 'ultFps' 'fps de media')
-        $(Dato 'ultClav' 'en su límite')
-        $(Dato 'ultReg' 'regularidad (95 %)')
-        $(Dato 'ultTir' 'tirones jugando')
-      </UniformGrid>
-    </StackPanel>
-  </Border>
 </StackPanel>
 </ScrollViewer>
 "@
@@ -1697,7 +1999,7 @@ for ($i = 0; $i -lt $ajustes.Count; $i++) {
     $a = $ajustes[$i]
     if ($a.Grupo -ne $grupoActual) {
         if ($grupoActual) { $gruposXaml += '</StackPanel></Border>' }
-        $gruposXaml += (Seccion $a.Grupo.ToUpper()) + (Tarjeta-Inicio) + '<StackPanel>'
+        $gruposXaml += (Seccion $a.Grupo) + (Tarjeta-Inicio) + '<StackPanel>'
         $grupoActual = $a.Grupo
     }
     $chips = ''
@@ -1713,15 +2015,13 @@ for ($j = 0; $j -lt $presupuestos.Count; $j++) {
 }
 $pagGraficos = @"
 <ScrollViewer x:Name="pagGraficos" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
-<StackPanel Margin="0,0,10,0">
-  <TextBlock Text="Gráficos" FontSize="26" FontWeight="SemiBold"/>
-  <TextBlock Text="Se guardan al momento y valen desde la próxima partida. Con el juego abierto, usa su menú (F10)." FontSize="12" Foreground="#8B8EA0" TextWrapping="Wrap" Margin="0,2,0,6"/>
+<StackPanel Margin="0,0,14,0">
+  <TextBlock Text="Se guardan al momento y valen desde la próxima partida. Con el juego abierto, usa su menú (F10)." Foreground="{StaticResource Gris}" TextWrapping="Wrap" Margin="2,0,0,14"/>
   $gruposXaml
-  $(Seccion 'MEMORIA')
+  $(Seccion 'Memoria')
   $(Tarjeta-Inicio)
     $(Fila 'Memoria para texturas' $textoMemoria $chipsPres)
   </Border>
-  <TextBlock x:Name="graficosEstado" FontSize="11" Foreground="#FB923C" Margin="4,0,0,8"/>
 </StackPanel>
 </ScrollViewer>
 "@
@@ -1729,35 +2029,48 @@ $pagGraficos = @"
 # --- Pagina Estadisticas
 $pagStats = @"
 <ScrollViewer x:Name="pagStats" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
-<StackPanel Margin="0,0,10,0">
-  <Grid>
-    <TextBlock Text="Estadísticas" FontSize="26" FontWeight="SemiBold"/>
-    $((Boton 'bStatsAct' '&#xE72C;' 'Actualizar' 'Vuelve a leer los logs de tus partidas.') -replace 'Style=', 'HorizontalAlignment="Right" Style=')
+<StackPanel Margin="0,0,14,0">
+  <Grid Margin="0,0,0,16">
+    <UniformGrid Columns="5" Margin="2,0,320,0">
+      $(Dato 'totHoras' 'jugadas en total' 34)
+      $(Dato 'totPartidas' 'partidas' 34)
+      $(Dato 'totRacha' 'racha de ahora' 34)
+      $(Dato 'totMejor' 'mejor racha' 34)
+      $(Dato 'totLarga' 'la más larga' 34)
+    </UniformGrid>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+      $(Boton 'bCompartir' '&#xE8C8;' 'Copiar imagen' 'Copia una tarjeta con tus horas para pegarla en Discord (Ctrl+V)')
+      $(Boton 'bStatsAct' '&#xE72C;' 'Actualizar' 'Vuelve a leer los registros de tus partidas (F5)')
+    </StackPanel>
   </Grid>
-  <TextBlock Text="Tus últimas partidas de más de 2 minutos (se guardan los logs de las 15 últimas)." FontSize="12" Foreground="#8B8EA0" Margin="0,2,0,12"/>
+  $(Tarjeta-Inicio)
+    <StackPanel>
+      <Grid><TextBlock Text="Últimos 30 días" FontWeight="SemiBold"/><TextBlock x:Name="mesTotal" HorizontalAlignment="Right" FontSize="13" Foreground="{StaticResource Gris}"/></Grid>
+      <Border x:Name="mesGrafica" Height="120" Margin="0,12,0,0"/>
+    </StackPanel>
+  </Border>
+  <Grid><TextBlock Text="Objetivos" $letraT FontSize="21" FontWeight="SemiBold" Margin="2,4,0,8"/><TextBlock x:Name="objCuenta" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="13" Foreground="{StaticResource Gris}"/></Grid>
+  <UniformGrid x:Name="listaObj" Columns="3" Margin="-5,0,-5,14"/>
+  $(Seccion 'Partidas')
   <StackPanel x:Name="listaStats"/>
-  <TextBlock x:Name="statsEstado" FontSize="12" Foreground="#8B8EA0" Margin="4,8,0,0" TextWrapping="Wrap"/>
+  <TextBlock x:Name="statsEstado" FontSize="13" Foreground="{StaticResource Gris}" Margin="2,8,0,8" TextWrapping="Wrap"/>
 </StackPanel>
 </ScrollViewer>
 "@
 
 # --- Pagina Partidas
 $pagPartidas = @"
-<DockPanel x:Name="pagPartidas" Visibility="Collapsed" Margin="0,0,10,0">
-  <StackPanel DockPanel.Dock="Top">
-    <TextBlock Text="Partidas guardadas" FontSize="26" FontWeight="SemiBold"/>
-    <TextBlock Text="El juego guarda dinero y misiones cifrados: aquí no se pueden cambiar, pero sí copiar y volver a una copia. Antes de cada partida se hace una copia automática (se guardan las 20 últimas)."
-               TextWrapping="Wrap" Foreground="#8B8EA0" FontSize="12" Margin="0,2,0,12"/>
-  </StackPanel>
-  <StackPanel DockPanel.Dock="Bottom">
-    <TextBlock x:Name="copias" Foreground="#8B8EA0" FontSize="12" Margin="2,10,0,4"/>
-    <UniformGrid Columns="3" Margin="-4,2,-4,0">
+<DockPanel x:Name="pagPartidas" Visibility="Collapsed">
+  <TextBlock DockPanel.Dock="Top" Text="Antes de cada partida se hace una copia automática y se guardan las 20 últimas. El juego cifra el dinero y las misiones, así que aquí se pueden copiar y recuperar, pero no cambiar."
+             TextWrapping="Wrap" Foreground="{StaticResource Gris}" Margin="2,0,0,14"/>
+  <Grid DockPanel.Dock="Bottom" Margin="0,12,0,0">
+    <TextBlock x:Name="copias" Foreground="{StaticResource Gris}" FontSize="13" VerticalAlignment="Center" Margin="2,0,0,0"/>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+      $(Boton 'bCarpCopias' '&#xE8B7;' 'Abrir la carpeta')
+      $(Boton 'bRest' '&#xE777;' 'Recuperar una copia')
       $(Boton 'bCopia' '&#xE74E;' 'Hacer copia ahora')
-      $(Boton 'bRest' '&#xE777;' 'Restaurar una copia...')
-      $(Boton 'bCarpCopias' '&#xE8B7;' 'Carpeta de copias')
-    </UniformGrid>
-    <TextBlock x:Name="estadoP" Foreground="#FB923C" FontSize="12" TextWrapping="Wrap" Margin="2,8,0,0"/>
-  </StackPanel>
+    </StackPanel>
+  </Grid>
   <ListBox x:Name="listaPartidas" Style="{StaticResource Lista}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
 </DockPanel>
 "@
@@ -1770,14 +2083,14 @@ for ($k = 0; $k -lt $versiones.Count; $k++) {
 $extraHerr = ''
 if ($equipo -eq 'mio') {
     $extraHerr = @"
-  $(Seccion 'WISKY (EL VODKA DE TU AMIGO)')
+  $(Seccion 'El WISKY de Fernando')
   $(Tarjeta-Inicio)
     <StackPanel>
-      <TextBlock Text="Cuando te mande su PERFIL-WISKY (un .zip), úsalo aquí: te compilo su WISKY optimizado con su partida y le llega solo como actualización." TextWrapping="Wrap" Margin="0,0,0,10"/>
-      <UniformGrid Columns="2" Margin="-4">
+      <TextBlock Text="GitHub compila su versión solo. Esto es por si algún día falla: elige su PERFIL-WISKY y se compila en tu PC. Después dile a Claude «publica Wisky»." TextWrapping="Wrap" Margin="0,0,0,10"/>
+      <WrapPanel Margin="-4,0">
         $(Boton 'bAmigoPerfil' '&#xE8E5;' 'Usar su perfil')
-        $(Boton 'bAmigoRar' '&#xE7B8;' 'Rehacer y publicar')
-      </UniformGrid>
+        $(Boton 'bAmigoRar' '&#xE7B8;' 'Rehacer el paquete')
+      </WrapPanel>
     </StackPanel>
   </Border>
 "@
@@ -1785,237 +2098,405 @@ if ($equipo -eq 'mio') {
 $extraHerrAmigo = ''
 if ($equipo -eq 'amigo') {
     $extraHerrAmigo = @"
-  $(Seccion 'INFORMES A TU COLEGA')
+  $(Seccion 'Informes a tu colega')
   $(Tarjeta-Inicio)
     <StackPanel>
-      $(Interruptor 'chkInformes' 'Enviar un informe al terminar cada partida' 'Resumen de la partida y el log, a su canal de Discord, para que pueda ajustarte WISKY')
-      <TextBlock x:Name="infTexto" FontSize="11" Foreground="#8B8EA0" TextWrapping="Wrap" Margin="2,6,0,10"/>
-      <UniformGrid Columns="2" Margin="-4">
-        $(Boton 'bInfPegar' '&#xE77F;' 'Pegar enlace')
+      $(Interruptor 'chkInformes' 'Enviar un informe al terminar cada partida' 'El resumen y el registro van a su canal de Discord, para que pueda ajustarte WISKY')
+      <TextBlock x:Name="infTexto" FontSize="13" Foreground="{StaticResource Gris}" TextWrapping="Wrap" Margin="0,4,0,8"/>
+      <WrapPanel Margin="-4,0">
+        $(Boton 'bInfPegar' '&#xE77F;' 'Pegar enlace' 'Copia antes el enlace de Discord que te pasó tu colega')
         $(Boton 'bInfEnviar' '&#xE724;' 'Enviar informe ahora')
-      </UniformGrid>
+      </WrapPanel>
     </StackPanel>
   </Border>
 "@
 }
 $pagHerr = @"
 <ScrollViewer x:Name="pagHerr" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
-<StackPanel Margin="0,0,10,0">
-  <TextBlock Text="Herramientas" FontSize="26" FontWeight="SemiBold" Margin="0,0,0,8"/>
-  $(Seccion 'VERSIÓN DE VODKA')
+<StackPanel Margin="0,0,14,0">
+  $(Seccion 'Actualizaciones')
   $(Tarjeta-Inicio)
-    <StackPanel>
-      <WrapPanel Margin="-3,0">$chipsVer</WrapPanel>
-      <TextBlock x:Name="verNota" FontSize="11" Foreground="#8B8EA0" TextWrapping="Wrap" Margin="2,8,0,0"/>
-    </StackPanel>
+    <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <TextBlock x:Name="actTexto" Text="Tienes VODKA $versionVodka. Mira si ha salido una versión nueva." TextWrapping="Wrap" VerticalAlignment="Center"/>
+      $((Boton 'bAct' '&#xE895;' 'Buscar') -replace 'Style=', 'Grid.Column="1" Style=')
+    </Grid>
   </Border>
-  $(Seccion 'OPTIMIZAR PARA ESTE PC (PERFILADO)')
+  $(Seccion 'Optimizar para este PC')
   $(Tarjeta-Inicio)
     <StackPanel>
       <TextBlock x:Name="perfTexto" TextWrapping="Wrap"/>
-      <TextBlock x:Name="perfNota" FontSize="11" Foreground="#8B8EA0" TextWrapping="Wrap" Margin="0,6,0,10"/>
-      <UniformGrid Columns="2" Margin="-4">
+      <TextBlock x:Name="perfNota" FontSize="13" Foreground="{StaticResource Gris}" TextWrapping="Wrap" Margin="0,4,0,8"/>
+      <WrapPanel Margin="-4,0">
         $(Boton 'bPerfilar' '&#xE9D9;' 'Empezar el perfilado')
         $(Boton 'bPerfGuia' '&#xE897;' 'Cómo funciona')
-      </UniformGrid>
+      </WrapPanel>
     </StackPanel>
   </Border>
 $extraHerr
 $extraHerrAmigo
-  $(Seccion 'AUTOMÁTICO')
+  $(Seccion 'Versión de VODKA')
+  $(Tarjeta-Inicio)
+    <StackPanel>
+      <WrapPanel Margin="-3,0">$chipsVer</WrapPanel>
+      <TextBlock x:Name="verNota" FontSize="13" Foreground="{StaticResource Gris}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+    </StackPanel>
+  </Border>
+  $(Seccion 'Automático')
   $(Tarjeta-Inicio)
     <StackPanel>
       $(Interruptor 'chkAuto' 'Ajustar los fps solo' 'Si una partida no aguanta los fps elegidos, la siguiente va con menos')
-      $(Interruptor 'chkMedir' 'Partida de medición' 'Mide la gráfica en detalle (más lenta). Solo si te lo pido')
+      $(Interruptor 'chkMedir' 'Partida de medición' 'Mide la gráfica en detalle y va más lenta. Solo si te lo pido')
     </StackPanel>
   </Border>
-  $(Seccion 'CARPETAS Y ACCESOS')
+  $(Seccion 'Carpetas y accesos')
   $(Tarjeta-Inicio)
-    <UniformGrid Columns="2" Margin="-4">
-      $(Boton 'bCarpVodka' '&#xE8B7;' "Carpeta de $nombreApp")
+    <WrapPanel Margin="-4,0">
+      $(Boton 'bCarpVodka' '&#xE8B7;' "Carpeta de WISKY")
       $(Boton 'bCarpJuego' '&#xE7FC;' 'Carpeta del juego')
-      $(Boton 'bLogs' '&#xE9F9;' 'Logs de partidas')
-      $(Boton 'bAncla' '&#xE718;' 'Barra de tareas y escritorio')
-    </UniformGrid>
+      $(Boton 'bLogs' '&#xE9F9;' 'Registros')
+      $(Boton 'bAncla' '&#xE718;' 'Poner en el escritorio')
+    </WrapPanel>
   </Border>
-  $(Seccion 'ACTUALIZACIONES')
-  $(Tarjeta-Inicio)
-    <Grid>
-      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <TextBlock x:Name="actTexto" Text="Tienes VODKA 0.9.0. Mira si ha salido una versión nueva." TextWrapping="Wrap" VerticalAlignment="Center"/>
-      $((Boton 'bAct' '&#xE895;' 'Buscar') -replace 'Style=', 'Grid.Column="1" Style=')
-    </Grid>
-  </Border>
-  <TextBlock x:Name="herrEstado" FontSize="11" Foreground="#FB923C" TextWrapping="Wrap" Margin="4,0,0,8"/>
 </StackPanel>
 </ScrollViewer>
 "@
 
 $pagMods = @"
 <ScrollViewer x:Name="pagMods" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
-<StackPanel Margin="0,0,10,0">
-  <TextBlock Text="Mods" FontSize="26" FontWeight="SemiBold"/>
-  <TextBlock Text="Actívalos, desactívalos o instala nuevos. Los mods pueden cerrar el juego: si da problemas, apaga VISE." Foreground="#8B8EA0" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8"/>
-  $(Seccion 'VISE (CARGADOR DE MODS)')
+<StackPanel Margin="0,0,14,0">
   $(Tarjeta-Inicio)
     <StackPanel>
-      $(Interruptor 'chkVise' 'VISE activado' 'Si lo apagas, el juego arranca sin ningún plugin ni script')
-      <TextBlock x:Name="viseTexto" FontSize="11" Foreground="#8B8EA0" TextWrapping="Wrap" Margin="2,6,0,0"/>
+      $(Interruptor 'chkVise' 'VISE, el cargador de mods' 'Si lo apagas, el juego arranca sin ningún mod. Pruébalo si se cierra solo')
+      <TextBlock x:Name="viseTexto" FontSize="13" Foreground="{StaticResource Gris}" TextWrapping="Wrap" Margin="0,4,0,0"/>
     </StackPanel>
   </Border>
-  <Grid Margin="4,6,0,6">
-    <TextBlock Text="MODS INSTALADOS" FontSize="11" FontWeight="SemiBold" Foreground="#8B8EA0"/>
-    <TextBlock x:Name="modsCuenta" FontSize="11" Foreground="#8B8EA0" HorizontalAlignment="Right"/>
-  </Grid>
+  <Grid><TextBlock Text="Instalados" $letraT FontSize="21" FontWeight="SemiBold" Margin="2,4,0,8"/><TextBlock x:Name="modsCuenta" FontSize="13" Foreground="{StaticResource Gris}" HorizontalAlignment="Right" VerticalAlignment="Center"/></Grid>
   $(Tarjeta-Inicio)
     <StackPanel x:Name="listaMods"/>
   </Border>
-  $(Seccion 'INSTALAR')
+  $(Seccion 'Añadir')
   $(Tarjeta-Inicio)
     <StackPanel>
-      <TextBlock Text="Elige los archivos del mod: .asi (plugin), .luau (script), .dll (mod nativo) o un .zip/.rar con todo. Se colocan solos en su sitio; si es VISE entero, se instala o actualiza sin tocar tus ajustes." TextWrapping="Wrap" Margin="0,0,0,10"/>
-      <UniformGrid Columns="3" Margin="-4">
+      <TextBlock Text="Elige un .asi, .luau o .dll, o un .zip o .rar con todo: cada archivo se coloca solo en su sitio." TextWrapping="Wrap" Margin="0,0,0,10"/>
+      <WrapPanel Margin="-4,0">
         $(Boton 'bInstalarMod' '&#xE896;' 'Instalar mod')
-        $(Boton 'bCarpMods' '&#xE8B7;' 'Abrir carpeta')
-        $(Boton 'bModsAct' '&#xE72C;' 'Actualizar')
-      </UniformGrid>
+        $(Boton 'bCarpMods' '&#xE8B7;' 'Abrir la carpeta')
+        $(Boton 'bModsAct' '&#xE72C;' 'Actualizar la lista')
+      </WrapPanel>
     </StackPanel>
   </Border>
-  <TextBlock x:Name="modsEstado" FontSize="11" Foreground="#FB923C" TextWrapping="Wrap" Margin="4,0,0,8"/>
 </StackPanel>
 </ScrollViewer>
 "@
 
+$altoPortada = 304; $altoFranja = 116
 $cuerpo = @"
 <Grid>
-  <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-  <Border x:Name="lateral" Background="#12131B" CornerRadius="20,0,0,20" Margin="0,-40,0,0"/>
-  <DockPanel Margin="18,-26,14,18">
-    <StackPanel DockPanel.Dock="Top" Margin="6,0,0,20" IsHitTestVisible="False">
-      <TextBlock Text="WISKY" FontSize="34" FontWeight="Black" FontFamily="Segoe UI Variable Display, Segoe UI" Foreground="{StaticResource Acento}"/>
-      <TextBlock Text="$amigo" FontSize="20" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Foreground="#F3F4F8" Margin="1,-6,0,4"/>
-      <TextBlock x:Name="version" FontSize="11" Foreground="#8B8EA0" TextWrapping="Wrap"/>
-    </StackPanel>
-    <Border DockPanel.Dock="Bottom" CornerRadius="12" Background="#1A1C26" Padding="12,10">
-      <StackPanel Orientation="Horizontal">
-        <Ellipse x:Name="punto" Width="9" Height="9" Fill="#34D399" Margin="0,0,9,0" VerticalAlignment="Center"/>
-        <StackPanel>
-          <TextBlock x:Name="pastilla" Text="Listo" FontSize="12" FontWeight="SemiBold"/>
-          <TextBlock x:Name="estado" FontSize="10" Foreground="#8B8EA0" TextWrapping="Wrap" MaxWidth="150"/>
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="38"/></Grid.RowDefinitions>
+  <Grid x:Name="lateral" Height="$altoPortada" ClipToBounds="True" Background="#1A1426">
+    <Border x:Name="escena" Height="330" VerticalAlignment="Top"/>
+    <Rectangle><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#A61A1030" Offset="0"/><GradientStop Color="#661A1030" Offset="0.34"/><GradientStop Color="#001A1030" Offset="0.62"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
+    <Rectangle Height="90" VerticalAlignment="Top"><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#A61A1030" Offset="0"/><GradientStop Color="#001A1030" Offset="1"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
+    <Rectangle x:Name="velo" Fill="#8C1A1030" Opacity="0"/>
+    <TextBlock x:Name="tituloPag" $letraT FontSize="40" FontWeight="SemiBold" VerticalAlignment="Bottom" Margin="36,0,0,10" Opacity="0" IsHitTestVisible="False"/>
+    <Grid x:Name="portada" VerticalAlignment="Bottom" Margin="36,0,36,24">
+      <StackPanel HorizontalAlignment="Left" IsHitTestVisible="False">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock x:Name="horasNum" Text="0" $letraT FontSize="108" FontWeight="Bold" LineHeight="96" LineStackingStrategy="BlockLineHeight"/>
+          <TextBlock x:Name="horasUni" Text="h" $letraT FontSize="44" FontWeight="SemiBold" VerticalAlignment="Bottom" Margin="8,0,0,8"/>
+          <TextBlock x:Name="horasMin" $letraT FontSize="108" FontWeight="Bold" LineHeight="96" LineStackingStrategy="BlockLineHeight" Margin="18,0,0,0"/>
+          <TextBlock x:Name="horasMinUni" $letraT FontSize="44" FontWeight="SemiBold" VerticalAlignment="Bottom" Margin="8,0,0,8"/>
         </StackPanel>
+        <TextBlock x:Name="horasPie" FontSize="17" FontWeight="Medium" Margin="4,2,0,0"/>
       </StackPanel>
-    </Border>
-    <StackPanel>
-      $(Nav 'navJugar' '&#xE768;' 'Jugar')
-      $(Nav 'navGraficos' '&#xE790;' 'Gráficos')
-      $(Nav 'navStats' '&#xE9D2;' 'Estadísticas')
-      $(Nav 'navPartidas' '&#xE74E;' 'Partidas')
-      $(Nav 'navMods' '&#xE74C;' 'Mods')
-      $(Nav 'navHerr' '&#xE90F;' 'Herramientas')
+      <StackPanel HorizontalAlignment="Right" VerticalAlignment="Bottom" Width="270">
+        <Button x:Name="jugar" Style="{StaticResource Principal}">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="&#xF5B0;" $ico FontSize="19" VerticalAlignment="Center" Margin="0,2,12,0"/>
+            <TextBlock x:Name="jugarTexto" Text="Jugar" $letraT FontSize="32" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Grid>
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="36,10,0,0">
+      <TextBlock Text="WISKY" $letraT FontSize="30" FontWeight="Bold" Foreground="{StaticResource Acento}" VerticalAlignment="Center" IsHitTestVisible="False"/>
+      <TextBlock Text="$amigo" $letraT FontSize="30" FontWeight="Medium" VerticalAlignment="Center" Margin="8,0,0,0" IsHitTestVisible="False"/>
+      <StackPanel Orientation="Horizontal" Margin="40,3,0,0">
+        $(Nav 'navJugar' 'Jugar' '1')
+        $(Nav 'navGraficos' 'Gráficos' '2')
+        $(Nav 'navStats' 'Estadísticas' '3')
+        $(Nav 'navPartidas' 'Partidas' '4')
+        $(Nav 'navMods' 'Mods' '5')
+        $(Nav 'navHerr' 'Herramientas' '6')
+      </StackPanel>
     </StackPanel>
-  </DockPanel>
-  <Grid Grid.Column="1" Margin="22,0,14,18">
-    $pagJugar
+  </Grid>
+  <Grid Grid.Row="1" Margin="36,18,22,0">
+    <Grid Margin="0,0,14,0">$pagJugar</Grid>
     $pagGraficos
     $pagStats
-    $pagPartidas
+    <Grid Margin="0,0,14,0">$pagPartidas</Grid>
     $pagMods
     $pagHerr
+  </Grid>
+  <Grid Grid.Row="2" Background="#150F20">
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="36,0,0,0">
+      <Ellipse x:Name="punto" Width="9" Height="9" Fill="#5FD6A2" Margin="0,1,10,0" VerticalAlignment="Center"/>
+      <TextBlock x:Name="pastilla" Text="Listo" FontSize="13" FontWeight="SemiBold" Margin="0,0,10,0"/>
+      <TextBlock x:Name="estado" FontSize="13" Foreground="{StaticResource Gris}" MaxWidth="640" TextTrimming="CharacterEllipsis"/>
+    </StackPanel>
+    <TextBlock x:Name="version" FontSize="13" Foreground="{StaticResource Gris}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,36,0"/>
   </Grid>
 </Grid>
 "@
 
-
 function Rellenar-Partidas {
     $script:c.listaPartidas.Items.Clear()
-    $gris = [Windows.Media.BrushConverter]::new().ConvertFromString('#9A9DAD')
-    foreach ($p in @(Leer-Partidas)) {
+    $gris = [Windows.Media.BrushConverter]::new().ConvertFromString('#B7A7C6')
+    $lista = @(Leer-Partidas)
+    foreach ($p in $lista) {
         $sp = New-Object System.Windows.Controls.StackPanel
-        $sp.Margin = '8,6'
+        $sp.Margin = '6,3'
         $t1 = New-Object System.Windows.Controls.TextBlock; $t1.Text = [string]$p.Nombre; $t1.FontWeight = 'SemiBold'
-        $t2 = New-Object System.Windows.Controls.TextBlock; $t2.Text = [string]$p.Detalle; $t2.FontSize = 11; $t2.Foreground = $gris
+        $t2 = New-Object System.Windows.Controls.TextBlock; $t2.Text = [string]$p.Detalle; $t2.FontSize = 13; $t2.Foreground = $gris
         [void]$sp.Children.Add($t1); [void]$sp.Children.Add($t2)
         [void]$script:c.listaPartidas.Items.Add($sp)
     }
+    if ($lista.Count -eq 0) {
+        $t = New-Object System.Windows.Controls.TextBlock; $t.Text = 'Aún no hay partidas guardadas. Cuando guardes en el juego saldrán aquí.'; $t.Foreground = $gris; $t.Margin = '6,3'
+        [void]$script:c.listaPartidas.Items.Add($t)
+    }
     $n = @(Get-ChildItem -LiteralPath $copiasDir -Directory -ErrorAction SilentlyContinue).Count
-    $script:c.copias.Text = "Copias guardadas: $n (carpeta copias-partidas)"
+    $script:c.copias.Text = $(if ($n -eq 1) { '1 copia guardada' } else { "$n copias guardadas" })
+}
+
+# ------------------------------------------------------------------------------------------------ graficas y horas
+$nsX = 'xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"'
+function Xaml-De([string]$x) { return [Windows.Markup.XamlReader]::Parse($x) }
+
+function Barra-Xaml([double]$parte, [int]$alto = 6, [string]$color = '#FFB13D') {
+    $a = [Math]::Max(0.0, [Math]::Min(1.0, $parte)).ToString('0.####', $inv); $b = [Math]::Max(0.0, 1 - $parte).ToString('0.####', $inv); $r = $alto / 2
+    return "<Grid $nsX Height=`"$alto`"><Border CornerRadius=`"$($r.ToString($inv))`" Background=`"#43345F`"/><Grid><Grid.ColumnDefinitions><ColumnDefinition Width=`"$a*`"/><ColumnDefinition Width=`"$b*`"/></Grid.ColumnDefinitions><Border CornerRadius=`"$($r.ToString($inv))`" Background=`"$color`"/></Grid></Grid>"
+}
+
+# Fps de la partida a lo largo del tiempo, con la linea del limite. Va del peor momento al limite, asi que lleva sus cifras.
+function Grafica-Fps($serie, $cap, [int]$W = 368, [int]$H = 110) {
+    $s = @($serie); if ($s.Count -lt 2) { return $null }
+    $min = [double](($s | Measure-Object -Minimum).Minimum); $max = [double](($s | Measure-Object -Maximum).Maximum)
+    if ($cap -and $cap -gt $max) { $max = [double]$cap }
+    $base = [Math]::Max(0.0, $min - [Math]::Max(2.0, ($max - $min) * 0.35)); $tope = $max + ($max - $base) * 0.08
+    $alt = { param($v) N ($H - ($v - $base) / ($tope - $base) * $H) }
+    $p = ''
+    for ($i = 0; $i -lt $s.Count; $i++) { $p += "$(if ($i) { 'L' } else { 'M' })$(N ($i * $W / ($s.Count - 1))),$(& $alt $s[$i]) " }
+    $lim = if ($cap) { "<Path Data=`"M0,$(& $alt $cap) H$W`" Stroke=`"#B7A7C6`" StrokeThickness=`"1`" StrokeDashArray=`"3,4`" Opacity=`"0.8`"/>" } else { '' }
+    return "<Grid $nsX><Grid.RowDefinitions><RowDefinition Height=`"*`"/><RowDefinition Height=`"Auto`"/></Grid.RowDefinitions><Viewbox Stretch=`"Fill`"><Canvas Width=`"$W`" Height=`"$H`"><Path Data=`"$p L$W,$H L0,$H z`"><Path.Fill><LinearGradientBrush StartPoint=`"0,0`" EndPoint=`"0,1`"><GradientStop Color=`"#4DFFB13D`" Offset=`"0`"/><GradientStop Color=`"#00FFB13D`" Offset=`"1`"/></LinearGradientBrush></Path.Fill></Path>$lim<Path Data=`"$p`" Stroke=`"#FFB13D`" StrokeThickness=`"2`" StrokeLineJoin=`"Round`"/></Canvas></Viewbox>" +
+        "<TextBlock Grid.Row=`"1`" FontSize=`"13`" Foreground=`"#B7A7C6`" Text=`"$(if ($cap) { "Límite $cap fps, " })peor momento $('{0:N0}' -f $min)`"/></Grid>"
+}
+
+# Barras por dia. Cada una dice su dia y sus horas al pasar el raton.
+function Grafica-Dias([datetime]$desde, [int]$dias, [switch]$Letras) {
+    $seg = @(); for ($i = 0; $i -lt $dias; $i++) { $seg += (Seg-Dia $desde.AddDays($i)) }
+    $max = [Math]::Max(3600, [double](($seg | Measure-Object -Maximum).Maximum))
+    $x = "<UniformGrid $nsX Rows=`"1`" Columns=`"$dias`">"
+    for ($i = 0; $i -lt $dias; $i++) {
+        $d = $desde.AddDays($i); $hoy = ($d.Date -eq (Get-Date).Date); $f = $seg[$i] / $max
+        $col = $(if ($hoy) { '#FFB13D' } else { '#B06A7E' })
+        $tip = Texto-Xml ('{0:dddd d MMMM}: {1}' -f $d, $(if ($seg[$i]) { Duracion $seg[$i] } else { 'sin jugar' }))
+        $arr = [Math]::Max(0.0, 1 - $f).ToString('0.####', $inv); $aba = $f.ToString('0.####', $inv)
+        $pie = if ($Letras) { "<TextBlock Text=`"$(('D', 'L', 'M', 'X', 'J', 'V', 'S')[[int]$d.DayOfWeek])`" FontSize=`"13`" HorizontalAlignment=`"Center`" Margin=`"0,5,0,0`" Foreground=`"$(if ($hoy) { '#FFB13D' } else { '#B7A7C6' })`" FontWeight=`"$(if ($hoy) { 'Bold' } else { 'Normal' })`"/>" }
+               elseif ($i % 5 -eq 4 -or $i -eq 0) { "<TextBlock Text=`"$($d.Day)`" FontSize=`"12`" HorizontalAlignment=`"Center`" Margin=`"0,5,0,0`" Foreground=`"#B7A7C6`"/>" } else { '<TextBlock Text=" " FontSize="12" Margin="0,5,0,0"/>' }
+        $x += "<Grid Background=`"Transparent`" ToolTip=`"$tip`" ToolTipService.InitialShowDelay=`"150`"><Grid.RowDefinitions><RowDefinition Height=`"*`"/><RowDefinition Height=`"Auto`"/></Grid.RowDefinitions><Grid Margin=`"$(if ($Letras) { 7 } else { 3 }),0`"><Border Height=`"3`" VerticalAlignment=`"Bottom`" CornerRadius=`"1.5`" Background=`"#43345F`"/>"
+        if ($seg[$i]) { $x += "<Grid><Grid.RowDefinitions><RowDefinition Height=`"$arr*`"/><RowDefinition Height=`"$aba*`" MinHeight=`"5`"/></Grid.RowDefinitions><Border Grid.Row=`"1`" CornerRadius=`"3`" Background=`"$col`"/></Grid>" }
+        $x += "</Grid><Grid Grid.Row=`"1`">$pie</Grid></Grid>"
+    }
+    return $x + '</UniformGrid>'
+}
+
+function Poner-Horas([long]$seg, [string]$pie) {
+    $h = [long][Math]::Floor($seg / 3600); $m = [long][Math]::Floor(($seg % 3600) / 60); $c = $script:c
+    if ($h -gt 0) { $c.horasNum.Text = "$h"; $c.horasUni.Text = 'h'; $c.horasMin.Text = "$m"; $c.horasMinUni.Text = 'min' }
+    else { $c.horasNum.Text = "$m"; $c.horasUni.Text = 'min'; $c.horasMin.Text = ''; $c.horasMinUni.Text = '' }
+    $c.horasPie.Text = $pie
+}
+
+function Pintar-Horas {
+    $c = $script:c; $t = Totales
+    if (-not $script:juego) {
+        $pie = if ($t.Partidas -eq 0) { 'Juega tu primera partida y empieza a contar.' }
+               elseif ($t.Hoy) { "jugadas, $(Duracion $t.Hoy) de ellas hoy" } else { "jugadas en $($t.Partidas) $(if ($t.Partidas -eq 1) { 'partida' } else { 'partidas' })" }
+        if ($t.Racha -ge 2) { $pie += ". Llevas $($t.Racha) días seguidos" }
+        Poner-Horas $t.Total $pie
+    }
+    $c.semTotal.Text = $(if ($t.Semana) { Duracion $t.Semana } else { 'sin jugar' })
+    $c.semGrafica.Child = Xaml-De (Grafica-Dias $t.Lunes 7 -Letras)
+    $sig = @(Objetivos | Where-Object { -not $_.Hecho } | Sort-Object @{ Expression = { $_.Lleva -eq 'Pendiente' } }, @{ Expression = 'Parte'; Descending = $true }, Meta) | Select-Object -First 1
+    if ($sig) { $c.metaNombre.Text = $sig.Nombre; $c.metaNombre.ToolTip = $sig.Que; $c.metaLleva.Text = $sig.Lleva; $c.metaBarra.Child = Xaml-De (Barra-Xaml $sig.Parte) }
+    else { $c.metaNombre.Text = 'Todos los objetivos, conseguidos'; $c.metaLleva.Text = ''; $c.metaBarra.Child = Xaml-De (Barra-Xaml 1) }
+    $script:statsHechas = $false
 }
 
 function Fila-Stats($a) {
-    $cap = if ($a.Cap) { $a.Cap } else { 30 }
-    $ancho = [int][Math]::Round(170 * [Math]::Min(1, $a.Media / $cap))
-    $color = if ($null -eq $a.AlLimite -or $a.AlLimite -ge 0.95) { '#34D399' } elseif ($a.AlLimite -ge 0.85) { '#FBBF24' } else { '#F87171' }
-    $gen = if ($a.Generador) { $a.Generador } else { '—' }
-    $reg = if ($a.P95) { '{0:N1} ms' -f $a.P95 } else { '—' }
-    $clav = if ($null -ne $a.AlLimite) { '{0:P0}' -f $a.AlLimite } else { '—' }
+    $color = if ($null -eq $a.AlLimite -or $a.AlLimite -ge 0.95) { '#5FD6A2' } elseif ($a.AlLimite -ge 0.85) { '#FFD166' } else { '#FF7A6B' }
+    $cel = { param($col, $v, $n) "<StackPanel Grid.Column=`"$col`" VerticalAlignment=`"Center`"><TextBlock Text=`"$v`" FontWeight=`"SemiBold`"/><TextBlock Text=`"$n`" FontSize=`"13`" Foreground=`"#B7A7C6`"/></StackPanel>" }
     $xaml = @"
-<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" CornerRadius="14" Background="#1A1C26" BorderBrush="#2A2D3B" BorderThickness="1" Padding="16,10" Margin="0,0,0,8">
+<Border $nsX CornerRadius="10" Background="#241B33" Padding="20,10" Margin="0,0,0,6">
   <Grid>
     <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="130"/><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="60"/>
+      <ColumnDefinition Width="1.5*"/><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="2*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="0.7*"/>
     </Grid.ColumnDefinitions>
-    <StackPanel VerticalAlignment="Center">
-      <TextBlock Text="$('{0:ddd dd/MM}' -f $a.Inicio)" FontWeight="SemiBold" Foreground="#F1F2F6"/>
-      <TextBlock Text="$('{0:HH:mm} · {1} min' -f $a.Inicio, $a.Minutos)" FontSize="11" Foreground="#8B8EA0"/>
+    $(& $cel 0 (Texto-Xml ('{0:dddd d MMM}' -f $a.Inicio)) ('a las {0:H:mm}' -f $a.Inicio))
+    $(& $cel 1 (Duracion $a.Seg) 'jugando')
+    $(& $cel 2 $(if ($null -ne $a.Media) { '{0:N1} fps' -f $a.Media } else { 'Solo menús' }) $(if ($a.Cap) { "límite $($a.Cap)" } else { 'sin límite' }))
+    <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="0,0,40,0">
+      <TextBlock Text="$(if ($null -ne $a.AlLimite) { '{0:P0} del tiempo al límite' -f $a.AlLimite } else { 'Sin datos de fps' })" FontWeight="SemiBold" Margin="0,0,0,6"/>
+      $(if ($null -ne $a.AlLimite) { Barra-Xaml $a.AlLimite 5 $color } else { '' })
     </StackPanel>
-    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-      <TextBlock Text="$('{0:N1} de {1} fps' -f $a.Media, $cap)" FontSize="12" Foreground="#F1F2F6"/>
-      <Grid Width="170" HorizontalAlignment="Left" Margin="0,4,0,0">
-        <Border Height="6" CornerRadius="3" Background="#2A2D3B"/>
-        <Border Height="6" CornerRadius="3" Background="$color" Width="$ancho" HorizontalAlignment="Left"/>
-      </Grid>
-    </StackPanel>
-    <StackPanel Grid.Column="2" VerticalAlignment="Center"><TextBlock Text="$clav" FontWeight="SemiBold" Foreground="#F1F2F6"/><TextBlock Text="en su límite" FontSize="11" Foreground="#8B8EA0"/></StackPanel>
-    <StackPanel Grid.Column="3" VerticalAlignment="Center"><TextBlock Text="$reg" FontWeight="SemiBold" Foreground="#F1F2F6"/><TextBlock Text="regularidad" FontSize="11" Foreground="#8B8EA0"/></StackPanel>
-    <StackPanel Grid.Column="4" VerticalAlignment="Center"><TextBlock Text="$($a.Tirones)" FontWeight="SemiBold" Foreground="#F1F2F6"/><TextBlock Text="tirones" FontSize="11" Foreground="#8B8EA0"/></StackPanel>
-    <Border Grid.Column="5" CornerRadius="8" Background="#3B2A17" Padding="6,2" VerticalAlignment="Center" HorizontalAlignment="Right">
-      <TextBlock Text="$gen" FontSize="11" Foreground="#FDBA74"/>
-    </Border>
+    $(& $cel 4 $(if ($a.P95) { '{0:N1} ms' -f $a.P95 } else { '–' }) 'regularidad')
+    $(& $cel 5 "$($a.Tirones)" $(if ($a.Tirones -eq 1) { 'tirón' } else { 'tirones' }))
   </Grid>
 </Border>
 "@
-    return [Windows.Markup.XamlReader]::Parse($xaml)
+    return Xaml-De $xaml
 }
 
 function Rellenar-Stats {
-    $script:c.listaStats.Children.Clear()
-    $script:c.statsEstado.Text = 'Leyendo tus partidas...'
-    $script:win.Dispatcher.Invoke([Action] {}, [Windows.Threading.DispatcherPriority]::Background)
-    $lista = Partidas-Anteriores 10
-    foreach ($a in $lista) { [void]$script:c.listaStats.Children.Add((Fila-Stats $a)) }
-    if ($lista.Count -eq 0) { $script:c.statsEstado.Text = 'Todavía no hay partidas guardadas en los logs.' }
-    else {
-        $media = ($lista | Measure-Object -Property Media -Average).Average
-        $tir = ($lista | Measure-Object -Property Tirones -Sum).Sum
-        $min = ($lista | Measure-Object -Property Minutos -Sum).Sum
-        $script:c.statsEstado.Text = ('{0} partidas, {1} h {2} min jugando: {3:N1} fps de media y {4} tirones en total.' -f $lista.Count, [int][Math]::Floor($min / 60), ($min % 60), $media, $tir)
+    $c = $script:c; $t = Totales
+    $dias = { param($n) "$n $(if ($n -eq 1) { 'día' } else { 'días' })" }
+    $c.totHoras.Text = Duracion $t.Total; $c.totPartidas.Text = "$($t.Partidas)"
+    $c.totRacha.Text = & $dias $t.Racha; $c.totMejor.Text = & $dias $t.MejorRacha; $c.totLarga.Text = Duracion $t.Larga
+    $desde = (Get-Date).Date.AddDays(-29)
+    $mes = [long](@($script:historial | Where-Object { $_.Inicio -ge $desde }) | Measure-Object -Property Seg -Sum).Sum
+    $c.mesTotal.Text = $(if ($mes) { "$(Duracion $mes), unos $([int][Math]::Round($mes / 1800)) min al día" } else { 'sin jugar' })
+    $c.mesGrafica.Child = Xaml-De (Grafica-Dias $desde 30)
+    $obj = @(Objetivos); $c.listaObj.Children.Clear()
+    $c.objCuenta.Text = "$(@($obj | Where-Object Hecho).Count) de $($obj.Count)"
+    foreach ($o in $obj) {
+        $x = "<Border $nsX CornerRadius=`"10`" Margin=`"5`" Padding=`"16,12`" Background=`"$(if ($o.Hecho) { '#3A2838' } else { '#241B33' })`"><StackPanel>" +
+            "<Grid><TextBlock Text=`"$(Texto-Xml $o.Nombre)`" FontWeight=`"SemiBold`" Foreground=`"$(if ($o.Hecho) { '#FFB13D' } else { '#FFF3E0' })`"/>" +
+            $(if ($o.Hecho) { "<TextBlock Text=`"&#xE73E;`" $ico FontSize=`"14`" HorizontalAlignment=`"Right`" VerticalAlignment=`"Center`" Foreground=`"#FFB13D`"/>" } else { '' }) + '</Grid>' +
+            "<TextBlock Text=`"$(Texto-Xml $o.Que)`" FontSize=`"13`" Foreground=`"#B7A7C6`" TextWrapping=`"Wrap`" Margin=`"0,1,0,9`"/>" + (Barra-Xaml $o.Parte 5) +
+            "<TextBlock Text=`"$(Texto-Xml $o.Lleva)`" FontSize=`"13`" Foreground=`"#B7A7C6`" Margin=`"0,5,0,0`"/></StackPanel></Border>"
+        [void]$c.listaObj.Children.Add((Xaml-De $x))
     }
+    $c.listaStats.Children.Clear()
+    foreach ($a in @($script:historial | Select-Object -First 25)) { [void]$c.listaStats.Children.Add((Fila-Stats $a)) }
+    $c.statsEstado.Text = $(if ($t.Partidas -eq 0) { 'Todavía no hay partidas apuntadas. Al cerrar el juego, la partida aparece aquí sola.' }
+        else { "Se cuenta desde el $('{0:d \d\e MMMM}' -f $t.Desde), la partida más antigua que había en los registros. Las de menos de un minuto no cuentan." })
 }
 
 function Pintar-Ultima {
-    try { $a = Analizar-Log $logPath } catch { $a = $null }
-    $script:ultima = $a
-    if (-not $a -or $null -eq $a.Media) { $script:c.ultFecha.Text = 'Todavía no hay datos'; return }
-    $script:c.ultFecha.Text = ('{0:dddd dd/MM, HH:mm} · {1} min{2}' -f $a.Inicio, $a.Minutos, $(if ($a.Generador) { " · $($a.Generador)" }))
-    $script:c.ultFps.Text = '{0:N1}' -f $a.Media
-    $script:c.ultClav.Text = $(if ($null -ne $a.AlLimite) { '{0:P0}' -f $a.AlLimite } else { '—' })
-    $script:c.ultReg.Text = $(if ($a.P95) { '{0:N1} ms' -f $a.P95 } else { '—' })
-    $script:c.ultTir.Text = "$($a.Tirones)"
+    if (-not $script:ultima) { try { $script:ultima = Analizar-Log $logPath } catch { $script:ultima = $null } }
+    $a = $script:ultima; $c = $script:c
+    if (-not $a -or $null -eq $a.Media) {
+        $c.ultFecha.Text = ''
+        $c.ultGrafica.Child = Xaml-De "<TextBlock $nsX Text=`"Aquí verás cómo ha ido cada partida: los fps minuto a minuto, los tirones y si aguantó el límite.`" TextWrapping=`"Wrap`" Foreground=`"#B7A7C6`" VerticalAlignment=`"Center`"/>"
+        return
+    }
+    $c.ultFecha.Text = ('{0:dddd} a las {0:H:mm}, {1}{2}' -f $a.Inicio, (Duracion $a.Seg), $(if ($a.Generador) { " con $($a.Generador)" }))
+    $g = Grafica-Fps $a.Serie $a.Cap
+    $c.ultGrafica.Child = $(if ($g) { Xaml-De $g } else { $null })
+    $c.ultFps.Text = '{0:N1}' -f $a.Media
+    $c.ultClav.Text = $(if ($null -ne $a.AlLimite) { '{0:P0}' -f $a.AlLimite } else { '–' })
+    $c.ultReg.Text = $(if ($a.P95) { '{0:N1} ms' -f $a.P95 } else { '–' })
+    $c.ultTir.Text = "$($a.Tirones)"
 }
 
-function Mostrar-Pagina([string]$nombre) {
-    foreach ($p in 'pagJugar', 'pagGraficos', 'pagStats', 'pagPartidas', 'pagMods', 'pagHerr') {
-        $el = $script:c[$p]
-        if ($p -eq $nombre) {
-            $el.Visibility = 'Visible'
-            $anim = New-Object System.Windows.Media.Animation.DoubleAnimation(0, 1, [TimeSpan]::FromMilliseconds(220))
-            $el.BeginAnimation([Windows.UIElement]::OpacityProperty, $anim)
-        } else { $el.Visibility = 'Collapsed' }
+# Apunta en segundo plano los logs que falten (la primera vez pueden ser quince).
+$leerLogs = {
+    param($rutas, $codigo)
+    $ErrorActionPreference = 'Stop'; $inv = [Globalization.CultureInfo]::InvariantCulture
+    . ([scriptblock]::Create($codigo))
+    $r = @(); $mal = @()
+    foreach ($f in $rutas) { try { $a = Analizar-Log $f; if ($a) { $r += $a } } catch { $mal += "$f" } }
+    [pscustomobject]@{ Partidas = $r; Mal = $mal }
+}
+function Importar-Logs {
+    $faltan = @(Logs-Sin-Apuntar)
+    if ($faltan.Count -eq 0) { return }
+    if ($faltan.Count -gt 1) { $script:c.horasPie.Text = "Contando tus horas en $($faltan.Count) registros..." }
+    $codigo = "function Mediana {${function:Mediana}}`nfunction Analizar-Log {${function:Analizar-Log}}"
+    En-Fondo $leerLogs (@(, $faltan) + $codigo) {
+        param($r, $err)
+        if ($r) { Apuntar-Partidas $r.Partidas }
+        Pintar-Horas
+        if ($script:c.pagStats.Visibility -eq 'Visible') { $script:statsHechas = $true; Rellenar-Stats }
     }
-    if ($nombre -eq 'pagStats' -and -not $script:statsHechas) { $script:statsHechas = $true; try { Rellenar-Stats } catch { $script:c.statsEstado.Text = "No se pudieron leer: $($_.Exception.Message)" } }
-    if ($nombre -eq 'pagMods') { try { Rellenar-Mods } catch { $script:c.modsEstado.Text = "No se pudieron leer: $($_.Exception.Message)" } }
-    if ($nombre -eq 'pagPartidas') { try { Rellenar-Partidas } catch { $script:c.estadoP.Text = "No se pudieron leer: $($_.Exception.Message)" } }
+}
+
+# Tarjeta para compartir: se dibuja aparte, a doble tamano, y va al portapapeles.
+function Tarjeta-Imagen {
+    $t = Totales; $h = [long][Math]::Floor($t.Total / 3600); $m = [long][Math]::Floor(($t.Total % 3600) / 60)
+    $grande = $(if ($h) { "$h h $m min" } else { "$m min" })
+    $dato = { param($v, $n) "<StackPanel Margin=`"0,0,40,0`"><TextBlock Text=`"$v`" $letraT FontSize=`"34`" FontWeight=`"SemiBold`"/><TextBlock Text=`"$n`" FontSize=`"15`" Foreground=`"#E6FFF3E0`"/></StackPanel>" }
+    $esc = (Escena-Xaml (Hora-Escena)) -replace ' xmlns(:x)?="[^"]*"', '' -replace 'x:Name="coche"', ''
+    $obj = @(Objetivos)
+    $el = Xaml-De @"
+<Grid $nsX Width="900" Height="430" Background="#1A1426" TextElement.FontFamily="$fuente" TextElement.Foreground="#FFF3E0">
+  <Border Height="330" Width="1112" VerticalAlignment="Top" HorizontalAlignment="Right">$esc</Border>
+  <Rectangle><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#B31A1030" Offset="0"/><GradientStop Color="#001A1030" Offset="0.7"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
+  <TextBlock Text="$nombreApp" $letraT FontSize="34" FontWeight="Bold" Foreground="#FFB13D" Margin="40,28,0,0"/>
+  <StackPanel VerticalAlignment="Bottom" Margin="40,0,0,128"><TextBlock Text="$grande" $letraT FontSize="104" FontWeight="Bold" LineHeight="96" LineStackingStrategy="BlockLineHeight"/><TextBlock Text="jugadas" FontSize="20" FontWeight="Medium" Margin="4,2,0,0"/></StackPanel>
+  <Border VerticalAlignment="Bottom" Height="100" Background="#1A1426"><StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="40,0,0,0">
+    $(& $dato $t.Partidas 'partidas')$(& $dato "$($t.MejorRacha) días" 'mejor racha')$(& $dato (Duracion $t.Larga) 'la más larga')$(& $dato "$(@($obj | Where-Object Hecho).Count) de $($obj.Count)" 'objetivos')
+  </StackPanel></Border>
+</Grid>
+"@
+    return Foto $el 900 430
+}
+function Foto($el, [int]$W, [int]$H) {
+    $el.Measure((New-Object Windows.Size($W, $H))); $el.Arrange((New-Object Windows.Rect(0, 0, $W, $H))); $el.UpdateLayout()
+    $b = New-Object System.Windows.Media.Imaging.RenderTargetBitmap(($W * 2), ($H * 2), 192, 192, [System.Windows.Media.PixelFormats]::Pbgra32)
+    $b.Render($el)
+    return $b
+}
+
+$titulos = @{ pagJugar = ''; pagGraficos = 'Gráficos'; pagStats = 'Estadísticas'; pagPartidas = 'Partidas guardadas'; pagMods = 'Mods'; pagHerr = 'Herramientas' }
+function Mostrar-Pagina([string]$nombre) {
+    $c = $script:c
+    foreach ($p in 'pagJugar', 'pagGraficos', 'pagStats', 'pagPartidas', 'pagMods', 'pagHerr') { $c[$p].Visibility = $(if ($p -eq $nombre) { 'Visible' } else { 'Collapsed' }) }
+    # La portada se recoge en una franja al salir de Jugar.
+    $grande = ($nombre -eq 'pagJugar')
+    $alto = [double]$(if ($grande) { $altoPortada } else { $altoFranja }); $sube = [double]$(if ($grande) { 0 } else { -152 })
+    $c.tituloPag.Text = $titulos[$nombre]; $c.tituloPag.Opacity = $(if ($grande) { 0 } else { 1 })
+    $c.velo.Opacity = $(if ($grande) { 0 } else { 1 })
+    $c.portada.Visibility = $(if ($grande) { 'Visible' } else { 'Collapsed' })
+    if ($animar -and -not $prueba -and $script:win.IsVisible) {
+        $dur = [Windows.Duration][TimeSpan]::FromMilliseconds(260)
+        $e = New-Object System.Windows.Media.Animation.CubicEase
+        $a = New-Object System.Windows.Media.Animation.DoubleAnimation($alto, $dur); $a.EasingFunction = $e
+        $b = New-Object System.Windows.Media.Animation.ThicknessAnimation((New-Object Windows.Thickness(0, $sube, 0, 0)), $dur); $b.EasingFunction = $e
+        $c.lateral.BeginAnimation([Windows.FrameworkElement]::HeightProperty, $a)
+        $c.escena.BeginAnimation([Windows.FrameworkElement]::MarginProperty, $b)
+    } else {
+        $c.lateral.BeginAnimation([Windows.FrameworkElement]::HeightProperty, $null); $c.escena.BeginAnimation([Windows.FrameworkElement]::MarginProperty, $null)
+        $c.lateral.Height = $alto; $c.escena.Margin = New-Object Windows.Thickness(0, $sube, 0, 0)
+    }
+    if ($nombre -eq 'pagStats' -and -not $script:statsHechas) { $script:statsHechas = $true; try { Rellenar-Stats } catch { $c.statsEstado.Text = "No se pudieron leer: $($_.Exception.Message)" } }
+    if ($nombre -eq 'pagMods') { try { Rellenar-Mods } catch { $c.modsEstado.Text = "No se pudieron leer: $($_.Exception.Message)" } }
+    if ($nombre -eq 'pagPartidas') { try { Rellenar-Partidas } catch { $c.estadoP.Text = "No se pudieron leer: $($_.Exception.Message)" } }
     if ($nombre -eq 'pagHerr' -and -not $script:verHecha) { $script:verHecha = $true; Marcar-Version }
+}
+
+
+# Fotos de las paginas, para revisar el aspecto sin abrir la ventana.
+function Capturar([string]$carpeta) {
+    New-Item -ItemType Directory -Force $carpeta | Out-Null
+    $guarda = { param($img, $n) $e = New-Object System.Windows.Media.Imaging.PngBitmapEncoder; $e.Frames.Add([System.Windows.Media.Imaging.BitmapFrame]::Create($img)); $s = [IO.File]::Create((Join-Path $carpeta "$n.png")); try { $e.Save($s) } finally { $s.Close() } }
+    $raiz = $script:win.Content; $script:win.Content = $null; $raiz.Resources = $script:win.Resources
+    $raiz.SetValue([Windows.Documents.TextElement]::FontFamilyProperty, $script:win.FontFamily)
+    $raiz.SetValue([Windows.Documents.TextElement]::FontSizeProperty, $script:win.FontSize)
+    $raiz.SetValue([Windows.Documents.TextElement]::ForegroundProperty, $script:win.Foreground)
+    foreach ($p in @('pagJugar', 'navJugar'), @('pagGraficos', 'navGraficos'), @('pagStats', 'navStats'), @('pagPartidas', 'navPartidas'), @('pagMods', 'navMods'), @('pagHerr', 'navHerr')) {
+        $script:c[$p[1]].IsChecked = $true
+        $raiz.Measure((New-Object Windows.Size(1140, 760))); $raiz.Arrange((New-Object Windows.Rect(0, 0, 1140, 760))); $raiz.UpdateLayout()
+        $script:win.Dispatcher.Invoke([Action] {}, [Windows.Threading.DispatcherPriority]::ApplicationIdle)
+        & $guarda (Foto $raiz 1140 760) $p[0]
+        $el = $script:c[$p[0]]
+        if ($el -is [Windows.Controls.ScrollViewer] -and $el.ScrollableHeight -gt 5) { $k = 1
+            for ($y = 480; $y -lt $el.ScrollableHeight + 480; $y += 480) { $el.ScrollToVerticalOffset($y); $el.UpdateLayout(); & $guarda (Foto $raiz 1140 760) "$($p[0])-$k"; $k++ } }
+    }
+    & $guarda (Tarjeta-Imagen) 'tarjeta'
 }
 
 function Marcar-Version {
@@ -2046,14 +2527,16 @@ try {
         try { Migrar-Nombre } catch {}
     }
     $cfg = Leer-Config
-    $win = Nueva-Ventana $nombreApp $cuerpo 1000 720
+    $win = Nueva-Ventana $nombreApp $cuerpo 1140 760 -Entera
     $script:win = $win
     $c = @{}
     $nombres = @('version', 'pastilla', 'punto', 'estado', 'pantalla', 'menos', 'mas', 'numFps', 'consejo', 'chkFg', 'chkCerrar',
                  'chkContador', 'chkMedir', 'chkAuto', 'jugar', 'jugarTexto', 'ultFecha', 'ultFps', 'ultClav', 'ultReg', 'ultTir',
-                 'pagJugar', 'pagGraficos', 'pagStats', 'pagPartidas', 'pagHerr', 'pagMods', 'navMods', 'chkVise', 'viseTexto', 'modsCuenta', 'listaMods', 'bInstalarMod', 'bCarpMods', 'bModsAct', 'modsEstado', 'navJugar', 'navGraficos', 'navStats', 'navPartidas', 'navHerr',
-                 'graficosEstado', 'listaStats', 'statsEstado', 'bStatsAct', 'listaPartidas', 'copias', 'estadoP', 'bCopia', 'bRest',
-                 'bCarpCopias', 'verNota', 'bCarpVodka', 'bCarpJuego', 'bLogs', 'bAncla', 'actTexto', 'bAct', 'herrEstado', 'lateral', 'perfTexto', 'perfNota', 'bPerfilar', 'bPerfGuia')
+                 'pagJugar', 'pagGraficos', 'pagStats', 'pagPartidas', 'pagHerr', 'pagMods', 'navMods', 'chkVise', 'viseTexto', 'modsCuenta', 'listaMods', 'bInstalarMod', 'bCarpMods', 'bModsAct', 'navJugar', 'navGraficos', 'navStats', 'navPartidas', 'navHerr',
+                 'listaStats', 'statsEstado', 'bStatsAct', 'listaPartidas', 'copias', 'bCopia', 'bRest',
+                 'escena', 'velo', 'tituloPag', 'portada', 'horasNum', 'horasUni', 'horasMin', 'horasMinUni', 'horasPie', 'ultGrafica', 'semTotal', 'semGrafica', 'metaNombre', 'metaLleva', 'metaBarra',
+                 'totHoras', 'totPartidas', 'totRacha', 'totMejor', 'totLarga', 'bCompartir', 'mesTotal', 'mesGrafica', 'objCuenta', 'listaObj',
+                 'bCarpCopias', 'verNota', 'bCarpVodka', 'bCarpJuego', 'bLogs', 'bAncla', 'actTexto', 'bAct', 'lateral', 'perfTexto', 'perfNota', 'bPerfilar', 'bPerfGuia')
     for ($k = 0; $k -lt $versiones.Count; $k++) { $nombres += "ver$k" }
     if ($equipo -eq 'mio') { $nombres += 'bAmigoPerfil', 'bAmigoRar' }
     if ($equipo -eq 'amigo') { $nombres += 'chkInformes', 'infTexto', 'bInfPegar', 'bInfEnviar' }
@@ -2063,6 +2546,8 @@ try {
         if ($null -eq $el) { throw "Falta el elemento $n en la ventana" }
         $c[$n] = $el
     }
+    # Lo que va pasando en cada pagina se dice en la barra de abajo, siempre en el mismo sitio.
+    foreach ($n in 'graficosEstado', 'estadoP', 'modsEstado', 'herrEstado') { $c[$n] = $c.estado }
     $script:c = $c
     $radios = @(); $detalles = @()
     for ($i = 0; $i -lt $modos.Count; $i++) { $radios += $win.FindName("modo$i"); $detalles += $win.FindName("det$i") }
@@ -2077,15 +2562,15 @@ try {
     $script:vigila.Add_Tick({
         if (Test-Path $marcaPerfil) {
             $script:vigila.Stop(); Estado-Perfil; $script:verHecha = $false
-            Poner-Estado 'Perfilando' '#FBBF24' 'Perfilador listo: pulsa Jugar y juega 15-20 min. Cierra el juego desde su ventana.'
+            Poner-Estado 'Perfilando' '#FFD166' 'Perfilador listo: pulsa Jugar y juega 15-20 min. Cierra el juego desde su ventana.'
         }
     })
     $c.lateral.Add_MouseLeftButtonDown({ try { $script:win.DragMove() } catch {} })
 
-    try { $c.version.Text = "VODKA $versionVodka · {0}" -f $(if (Test-Path (Join-Path $binDir 'vodka.exe.pgo')) { "optimizada para $nombrePc" } else { 'oficial' }) } catch { $c.version.Text = "VODKA $versionVodka" }
+    try { $c.version.Text = "VODKA $versionVodka {0}" -f $(if (Test-Path (Join-Path $binDir 'vodka.exe.pgo')) { "optimizada para $nombrePc" } else { 'oficial' }) } catch { $c.version.Text = "VODKA $versionVodka" }
     if ($equipo -eq 'amigo') {
         $vl = Version-Local
-        $c.version.Text = "WISKY $(if ($vl) { $vl } else { '(sin versión)' }) · VODKA $versionVodka para $nombrePc"
+        $c.version.Text = "WISKY $(if ($vl) { $vl } else { '(sin versión)' }) con VODKA $versionVodka"
         $c.actTexto.Text = "Tienes WISKY $vl. Cada vez que abres el lanzador miro si hay una nueva."
         if (-not $prueba) {
             # Accesos con el nombre nuevo y, ya con la ventana a la vista, mirar si hay version nueva.
@@ -2106,11 +2591,11 @@ try {
         $fg = [bool]$script:c.chkFg.IsChecked
         for ($i = 0; $i -lt $modos.Count; $i++) {
             $m = $modos[$i]
-            if ($fg) { $script:detalles[$i].Text = '{0} fps  ·  {1} en pantalla' -f $m.Fps, (2 * $m.Fps) }
+            if ($fg) { $script:detalles[$i].Text = '{0} fps, {1} en pantalla' -f $m.Fps, (2 * $m.Fps) }
             else { $script:detalles[$i].Text = '{0} fps' -f $m.Fps }
         }
         $script:c.numFps.Text = "$($script:fps)"
-        if ($fg) { $script:c.pantalla.Text = '{0} en pantalla con Frame Generation' -f (2 * $script:fps) }
+        if ($fg) { $script:c.pantalla.Text = '{0} en pantalla' -f (2 * $script:fps) }
         else { $script:c.pantalla.Text = 'Sin Frame Generation' }
         $script:c.consejo.Text = (Modo-Elegido).Consejo
     }
@@ -2137,9 +2622,12 @@ try {
     $c.chkAuto.IsChecked = ($cfg['autofps'] -ne '0')
     $c.chkMedir.IsChecked = $false
     Actualizar-Textos
-    Poner-Estado 'Listo' '#34D399' 'Elige cómo jugar y pulsa Jugar.'
-    if (Test-Path $script:marcaPgo) { Poner-Estado 'Perfilando' '#FBBF24' 'Partida de perfilado: juega 15-20 min y cierra el juego desde su ventana.' }
+    Poner-Estado 'Listo' '#5FD6A2' 'Elige cómo jugar y pulsa Jugar.'
+    if (Test-Path $script:marcaPgo) { Poner-Estado 'Perfilando' '#FFD166' 'Partida de perfilado: juega 15-20 min y cierra el juego desde su ventana.' }
     Estado-Perfil
+    try { Leer-Historial } catch {}
+    try { Pintar-Escena } catch {}
+    Pintar-Horas
     try { Pintar-Ultima } catch {}
 
     # Graficos: marcar lo que dice settings.ini y guardar al cambiar
@@ -2229,7 +2717,7 @@ try {
             $script:win.Dispatcher.Invoke([Action] {}, [Windows.Threading.DispatcherPriority]::Background)
             $hechos = Instalar-Mods $d.FileNames
             Rellenar-Mods
-            $script:c.modsEstado.Text = 'Instalado: ' + ($hechos -join ' · ')
+            $script:c.modsEstado.Text = 'Instalado: ' + ($hechos -join ', ')
             $null = Aviso ("Mod instalado:`n`n" + ($hechos -join "`n") + "`n`nSe carga en la próxima partida. Si el juego se cierra, desactívalo aquí.")
         } catch { $script:c.modsEstado.Text = "No se pudo instalar: $($_.Exception.Message)"; $null = Aviso "No se pudo instalar: $($_.Exception.Message)" 'Error' }
     })
@@ -2241,7 +2729,30 @@ try {
     $c.mas.Add_Click({ if ($script:fps -lt 60) { $script:fps++; Actualizar-Textos } })
     $c.chkAuto.Add_Click({ try { Guardar-Todo } catch {} })
 
-    $c.bStatsAct.Add_Click({ try { Rellenar-Stats } catch { $script:c.statsEstado.Text = "No se pudieron leer: $($_.Exception.Message)" } })
+    $c.bStatsAct.Add_Click({ try { Leer-Historial; Importar-Logs; Pintar-Horas; $script:statsHechas = $true; Rellenar-Stats; $script:c.estado.Text = 'Estadísticas al día.' } catch { $script:c.estado.Text = "No se pudieron leer: $($_.Exception.Message)" } })
+    $c.bCompartir.Add_Click({
+        try { [Windows.Clipboard]::SetImage((Tarjeta-Imagen)); $script:c.estado.Text = 'Imagen copiada. Pégala en Discord con Ctrl+V.' }
+        catch { $script:c.estado.Text = "No se pudo copiar: $($_.Exception.Message)" }
+    })
+    # Ctrl+1 a Ctrl+6 cambian de pagina; F5 vuelve a leer las partidas.
+    $win.Add_PreviewKeyDown({ param($s, $e)
+        try {
+            if ("$($e.Key)" -eq 'F5') { $script:c.navStats.IsChecked = $true; $script:c.bStatsAct.RaiseEvent((New-Object Windows.RoutedEventArgs([Windows.Controls.Primitives.ButtonBase]::ClickEvent))); $e.Handled = $true }
+            elseif ([Windows.Input.Keyboard]::Modifiers -eq 'Control' -and "$($e.Key)" -match '^(?:D|NumPad)([1-6])$') {
+                $script:c[@('navJugar', 'navGraficos', 'navStats', 'navPartidas', 'navMods', 'navHerr')[[int]$Matches[1] - 1]].IsChecked = $true; $e.Handled = $true
+            }
+        } catch {}
+    })
+    # La ciudad sigue la hora: se repinta cada diez minutos. El coche solo anda con la ventana delante.
+    $script:relojEscena = New-Object System.Windows.Threading.DispatcherTimer
+    $script:relojEscena.Interval = [TimeSpan]::FromMinutes(10)
+    $script:relojEscena.Add_Tick({ try { if (-not $script:juego) { Pintar-Escena; Pintar-Horas } } catch {} })
+    if (-not $prueba) {
+        $script:relojEscena.Start()
+        $win.Add_Activated({ try { if (-not $script:juego) { Mover-Coche $true } } catch {} })
+        $win.Add_Deactivated({ try { Mover-Coche $false } catch {} })
+        $win.Add_ContentRendered({ try { Importar-Logs } catch {} })
+    }
 
     # Partidas
     $c.bCopia.Add_Click({
@@ -2340,30 +2851,53 @@ try {
     $timer = New-Object System.Windows.Threading.DispatcherTimer
     $timer.Interval = [TimeSpan]::FromMilliseconds(1500)
     $script:timer = $timer
+    $win.TaskbarItemInfo = New-Object System.Windows.Shell.TaskbarItemInfo
+    # Mientras se juega: el tiempo de la partida en la portada y en la barra de tareas (y, si se perfila, cuanto falta).
+    function Tiempo-Partida {
+        $min = [int][Math]::Floor(((Get-Date) - $script:empezo).TotalMinutes)
+        if ($min -eq $script:minuto) { return }
+        $script:minuto = $min
+        $d = Duracion ($min * 60)
+        $perf = Test-Path $script:marcaPgo
+        $pie = $(if (-not $perf) { "en esta partida. Llevas $(Duracion ((Totales).Total + $min * 60)) en total" } elseif ($min -lt 15) { "de perfilado. Faltan $(15 - $min) min para poder cerrar" } else { 'de perfilado. Ya puedes cerrar el juego cuando quieras' })
+        Poner-Horas ($min * 60) $pie
+        $script:win.Title = "$d jugando"
+        if ($perf) {
+            $script:win.TaskbarItemInfo.ProgressState = $(if ($min -lt 15) { 'Paused' } else { 'Normal' })
+            $script:win.TaskbarItemInfo.ProgressValue = [Math]::Max(0.02, [Math]::Min(1.0, $min / 15))
+        }
+    }
     $timer.Add_Tick({
+        try { if ($script:juego -and -not $script:juego.HasExited) { Tiempo-Partida; return } } catch {}
         try {
             if ($script:juego -and $script:juego.HasExited) {
                 $script:timer.Stop()
                 $codigo = $script:juego.ExitCode
                 $script:juego = $null
+                $script:win.Title = $nombreApp; $script:win.TaskbarItemInfo.ProgressState = 'None'; $script:relojEscena.Start()
                 $script:c.jugar.IsEnabled = $true
-                $script:c.jugarTexto.Text = 'JUGAR'
+                $script:c.jugarTexto.Text = 'Jugar'
                 $script:c.pagGraficos.IsEnabled = $true; $script:c.pagHerr.IsEnabled = $true; $script:c.pagMods.IsEnabled = $true
                 $script:win.WindowState = 'Normal'
                 $script:win.Topmost = $true; [void]$script:win.Activate(); $script:win.Topmost = $false
+                $antesObj = @(Objetivos | Where-Object Hecho | ForEach-Object Nombre)
                 $resumen = Resumen-Partida
-                try { Pintar-Ultima } catch {}
-                $script:statsHechas = $false
+                if ($script:ultima) { try { Apuntar-Partidas $script:ultima } catch {} }
+                $nuevosObj = @(Objetivos | Where-Object { $_.Hecho -and $antesObj -notcontains $_.Nombre })
+                if ($script:historial.Count) { $resumen += "`r`n`r`nLlevas $(Duracion (Totales).Total) jugadas en total." }
+                foreach ($o in $nuevosObj) { $resumen += "`r`nObjetivo conseguido: $($o.Nombre) ($($o.Que.ToLower()))" }
+                try { Pintar-Horas; Pintar-Ultima; Pintar-Escena } catch {}
+                if ($script:c.pagStats.Visibility -eq 'Visible') { $script:statsHechas = $true; try { Rellenar-Stats } catch {} }
                 $significado = Significado-Salida $codigo
                 if ($equipo -eq 'amigo') {
                     # Antes del mensaje, para que llegue aunque lo deje abierto.
                     try { if ((Leer-Informes).activo -ne '0') { Enviar-Informe (Cabecera-Fin $codigo $significado) $resumen } } catch {}
                 }
                 if ($significado) {
-                    Poner-Estado 'Cerrado con error' '#F87171' 'La partida terminó con un error.'
+                    Poner-Estado 'Cerrado con error' '#FF7A6B' 'La partida terminó con un error.'
                     $null = Aviso ("$significado`n`n$resumen$(Final-Log)$(Pista-Mods)") 'Error'
                 } else {
-                    Poner-Estado 'Listo' '#34D399' 'Partida terminada.'
+                    Poner-Estado 'Listo' '#5FD6A2' 'Partida terminada.'
                     try {
                         $u = $script:ultima
                         if (-not (Test-Path $script:marcaPgo) -and $script:c.chkAuto.IsChecked -and $u -and $null -ne $u.AlLimite -and $u.AlLimite -lt 0.85 -and $u.Media -and $script:fps -gt 20) {
@@ -2380,7 +2914,7 @@ try {
                 Estado-Perfil
             }
         } catch {
-            $script:timer.Stop(); $script:c.jugar.IsEnabled = $true; $script:c.jugarTexto.Text = 'JUGAR'
+            $script:timer.Stop(); $script:c.jugar.IsEnabled = $true; $script:c.jugarTexto.Text = 'Jugar'
             $script:c.estado.Text = "No se pudo leer cómo terminó la partida: $($_.Exception.Message)"
         }
     })
@@ -2416,9 +2950,10 @@ try {
                 -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$launch`"", '-SeriesS')
             $null = $script:juego.Handle
             $script:c.jugar.IsEnabled = $false
-            $script:c.jugarTexto.Text = 'JUGANDO...'
+            $script:c.jugarTexto.Text = 'Jugando'
+            $script:empezo = Get-Date; $script:minuto = -1; $script:relojEscena.Stop(); Tiempo-Partida
             $script:c.pagGraficos.IsEnabled = $false; $script:c.pagHerr.IsEnabled = $false; $script:c.pagMods.IsEnabled = $false
-            Poner-Estado 'Jugando' '#FBBF24' ('{0}, {1} fps. Al cerrar el juego verás aquí el resumen.' -f $m.Titulo, $script:fps)
+            Poner-Estado 'Jugando' '#FFD166' ('{0}, {1} fps. Al cerrar el juego verás aquí el resumen.' -f $m.Titulo, $script:fps)
             $script:win.WindowState = 'Minimized'
             $script:timer.Start()
         } catch {
@@ -2430,10 +2965,21 @@ try {
         # Prueba sin ventanas: construye los dialogos, recorre las paginas y hace los resumenes.
         $null = Aviso 'prueba'
         $null = Aviso 'prueba' 'Aviso' -SiNo
+        foreach ($f in @(Logs-Sin-Apuntar)) { $a = Analizar-Log $f; if ($a) { Apuntar-Partidas $a } }
+        Pintar-Horas
         foreach ($p in 'pagGraficos', 'pagStats', 'pagPartidas', 'pagMods', 'pagHerr', 'pagJugar') { Mostrar-Pagina $p }
         $res = Resumen-Partida
+        $null = Tarjeta-Imagen
+        if ($env:LANZADOR_CAPTURA) { Capturar $env:LANZADOR_CAPTURA }
         Set-Content -LiteralPath (Join-Path $aqui 'lanzador-prueba.txt') -Value @('OK', $res, $script:c.statsEstado.Text, $script:c.verNota.Text, "Mods: $($script:c.modsCuenta.Text) / $($script:c.viseTexto.Text)") -Encoding UTF8
         return
+    }
+    if ($equipo -eq 'mio') {
+        # Mira cada 15 s si has descargado el perfil de tu amigo.
+        $script:vigilaPerfil = New-Object System.Windows.Threading.DispatcherTimer
+        $script:vigilaPerfil.Interval = [TimeSpan]::FromSeconds(15)
+        $script:vigilaPerfil.Add_Tick({ try { Buscar-PerfilAmigo } catch {} })
+        $win.Add_ContentRendered({ try { Buscar-PerfilAmigo } catch {}; $script:vigilaPerfil.Start() })
     }
     [void]$win.ShowDialog()
 } catch {

@@ -16,6 +16,11 @@ No incluye ningún archivo del juego ni partidas: solo el programa (VODKA) y el 
 Al abrir el lanzador mira `latest.json` de la rama `descargas`. Si hay una versión nueva, avisa: **Herramientas → Actualizar**.
 Cada versión lleva su `WISKY-<versión>.zip` y su SHA-256; el lanzador lo comprueba antes de instalar.
 
+## Horas jugadas
+
+El lanzador apunta cada partida en `historial.csv` (solo en ese PC): horas, rachas, objetivos y cómo fue de fps. La primera
+vez lee los registros que haya guardados.
+
 ## Informes y perfil por Discord
 
 Si se pega un webhook de Discord en **Herramientas → Pegar enlace**, el lanzador manda allí el resumen de cada partida y,
@@ -37,4 +42,5 @@ Necesita el secreto `WEBHOOK_FER`. Los datos de cada amigo están en `automatico
 
 VODKA es software libre (GPL-3.0); su código fuente completo está en
 [github.com/skuza-oss/vodka](https://github.com/skuza-oss/vodka) (etiqueta `v0.9.0`). Las licencias de VODKA y de los
-componentes que usa van dentro de cada paquete (`LICENSE.txt` y `licenses/`).
+componentes que usa van dentro de cada paquete (`LICENSE.txt` y `licenses/`). La letra del lanzador es Barlow, con licencia
+OFL ([`lanzador/fuentes`](lanzador/fuentes/Barlow-OFL.txt)). La ciudad de la portada es un dibujo propio.

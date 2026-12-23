@@ -31,6 +31,7 @@ limpio = {k: v for k, v in os.environ.items() if k.upper() not in ("PSMODULEPATH
 for f in ("Lanzador Vodka.ps1", "WISKY.cs", "instalar.ps1"):
     shutil.copy(RAIZ / "lanzador" / f, s / f)
 shutil.copy(RAIZ / "lanzador" / "wisky.ico", b / "wisky.ico")
+shutil.rmtree(b / "fuentes", ignore_errors=True); shutil.copytree(RAIZ / "lanzador" / "fuentes", b / "fuentes")
 (s / "WISKY.exe").unlink(missing_ok=True)
 lz = b / "WISKY-lanzador.exe"; lz.unlink(missing_ok=True)
 ps = ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass"]
@@ -63,7 +64,7 @@ texto = pr.read_text(encoding="utf-8-sig") if pr.exists() else "sin resultado"
 print("Prueba del lanzador:", texto)
 if not texto.startswith("OK"):
     falla("el lanzador no pasa la prueba")
-for x in ("lanzador-prueba.txt", "lanzador.ini", "copias-partidas", "logs", "data"):
+for x in ("lanzador-prueba.txt", "lanzador.ini", "historial.csv", "copias-partidas", "logs", "data"):
     p = s / x
     shutil.rmtree(p) if p.is_dir() else p.unlink(missing_ok=True)
 
@@ -89,7 +90,7 @@ with zipfile.ZipFile(zp, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
             z.write(p, p.relative_to(s).as_posix())
 if zp.stat().st_size > 95_000_000:
     falla("el paquete pasa de 95 MB y GitHub no lo admite")
-que = (f"Compilada para tu {AMIGO['pc']} y optimizada con tu partida." if nuevo_exe else "Mejoras del lanzador.")
+que = (f"Compilada para tu {AMIGO['pc']} y optimizada con tu partida." if nuevo_exe else (RAIZ / "lanzador" / "novedades.txt").read_text(encoding="utf-8").strip())
 notas = "\n".join([f"WISKY {AMIGO['nombre']} {tag} (VODKA {AMIGO['vodka']})", que,
                    "Se actualiza desde el lanzador: Herramientas > Actualizar.",
                    "Codigo fuente: https://github.com/skuza-oss/vodka (GPL-3.0); los cambios estan en este repositorio."])

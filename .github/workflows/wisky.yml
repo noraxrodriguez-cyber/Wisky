@@ -1,13 +1,13 @@
 # Compila y publica el WISKY sin usar ningun PC:
 #  - cada media hora mira el buzon de Discord; con un perfil nuevo compila la version optimizada y la publica;
 #  - rama publicar-lanzador: rehace el paquete con el lanzador de esa rama, sin compilar;
-#  - rama prueba: hace todo menos publicar.
+#  - rama prueba: hace todo menos publicar (prueba-lanzador: lo mismo, sin compilar).
 name: WISKY
 on:
   schedule:
     - cron: '11,41 * * * *'
   push:
-    branches: [prueba, publicar-lanzador]
+    branches: [prueba, prueba-lanzador, publicar-lanzador]
   workflow_dispatch:
     inputs:
       modo:
@@ -36,13 +36,13 @@ jobs:
       - id: m
         env:
           WEBHOOK: ${{ secrets.WEBHOOK_FER }}
-          MODO: ${{ github.event_name == 'workflow_dispatch' && inputs.modo || github.ref_name == 'prueba' && 'prueba' || github.ref_name == 'publicar-lanzador' && 'lanzador' || '' }}
+          MODO: ${{ github.event_name == 'workflow_dispatch' && inputs.modo || github.ref_name == 'prueba' && 'prueba' || github.ref_name == 'prueba-lanzador' && 'prueba-lanzador' || github.ref_name == 'publicar-lanzador' && 'lanzador' || '' }}
           ESTADO: ${{ runner.temp }}/estado.json
         run: |
           git fetch -q --depth 1 origin estado && git show FETCH_HEAD:estado.json > "$ESTADO" || rm -f "$ESTADO"
           touch "$ESTADO.antes"; [ -f "$ESTADO" ] && cp "$ESTADO" "$ESTADO.antes"
           python automatico/mirar.py
-          if [ "$MODO" != prueba ] && [ "$MODO" != lanzador ] && ! cmp -s "$ESTADO" "$ESTADO.antes"; then
+          if { [ -z "$MODO" ] || [ "$MODO" = perfil ]; } && ! cmp -s "$ESTADO" "$ESTADO.antes"; then
             git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
             git checkout -q --orphan estado; git rm -rfq --cached .; cp "$ESTADO" estado.json
             git add -f estado.json; git commit -qm 'Lo ultimo visto'; git push -q -f origin estado
@@ -96,7 +96,7 @@ jobs:
 
   publicar:
     needs: [mirar, compilar]
-    if: ${{ !cancelled() && (needs.mirar.outputs.modo == 'lanzador' || needs.compilar.result == 'success') }}
+    if: ${{ !cancelled() && (endsWith(needs.mirar.outputs.modo, 'lanzador') || needs.compilar.result == 'success') }}
     runs-on: windows-latest
     timeout-minutes: 30
     permissions:
@@ -120,7 +120,7 @@ jobs:
           python automatico/empaquetar.py ${{ needs.mirar.outputs.modo }} descargas C:\trabajo @exe
           if ($LASTEXITCODE) { exit 1 }
       - name: Publicar
-        if: needs.mirar.outputs.modo != 'prueba'
+        if: ${{ !startsWith(needs.mirar.outputs.modo, 'prueba') }}
         working-directory: descargas
         shell: bash
         run: |

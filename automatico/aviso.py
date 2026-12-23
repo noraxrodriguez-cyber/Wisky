@@ -4,7 +4,7 @@ from comun import AMIGO, avisar
 e = os.environ
 enlace = f"{e['GITHUB_SERVER_URL']}/{e['GITHUB_REPOSITORY']}/actions/runs/{e['GITHUB_RUN_ID']}"
 modo, bien = e["MODO"], e["BIEN"] == "true"
-if modo == "prueba":
+if modo.startswith("prueba"):
     t = "🧪 Prueba completa superada: no se ha publicado nada." if bien else f"🧪 La prueba ha fallado: <{enlace}>"
 elif bien:
     t = f"✅ **WISKY {e['TAG']}** publicado. A {AMIGO['corto']} le saldrá «Nueva versión» al abrir el lanzador."

@@ -24,6 +24,8 @@ with zipfile.ZipFile(zip_actual) as z:
             falla("ruta rara en el paquete")
         p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(z.read(i))
 b = s / "bin"
+# Sin el PSModulePath de PowerShell 7: con el, Windows PowerShell no encuentra sus propios comandos (Get-FileHash).
+limpio = {k: v for k, v in os.environ.items() if k.upper() not in ("PSMODULEPATH", "WEBHOOK")}
 
 # El lanzador de este repositorio.
 for f in ("Lanzador Vodka.ps1", "WISKY.cs", "instalar.ps1"):
@@ -32,7 +34,7 @@ shutil.copy(RAIZ / "lanzador" / "wisky.ico", b / "wisky.ico")
 (s / "WISKY.exe").unlink(missing_ok=True)
 lz = b / "WISKY-lanzador.exe"; lz.unlink(missing_ok=True)
 ps = ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass"]
-sma = subprocess.run(ps + ["-Command", "[psobject].Assembly.Location"], capture_output=True, text=True, check=True).stdout.strip()
+sma = subprocess.run(ps + ["-Command", "[psobject].Assembly.Location"], capture_output=True, text=True, check=True, env=limpio).stdout.strip()
 csc = pathlib.Path(os.environ["WINDIR"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
 r = subprocess.run([str(csc), "/nologo", "/target:winexe", "/optimize+", f"/out:{lz}", f"/win32icon:{b / 'wisky.ico'}",
                     f"/reference:{sma}", "/reference:System.Windows.Forms.dll", str(s / "WISKY.cs")], capture_output=True, text=True)
@@ -54,7 +56,7 @@ if sha(b / "vodka.exe.oficial") != AMIGO["vodka_exe_oficial_sha256"]:
     falla("el vodka.exe oficial no es el de su autor")
 
 # Prueba del lanzador sin ventanas, y fuera lo que deja.
-env = {**os.environ, "LANZADOR_PRUEBA": "1"}; env.pop("WEBHOOK", None)
+env = {**limpio, "LANZADOR_PRUEBA": "1"}
 subprocess.run(["powershell.exe", "-NoProfile", "-STA", "-ExecutionPolicy", "Bypass", "-File", str(s / "Lanzador Vodka.ps1")], env=env, timeout=300)
 pr = s / "lanzador-prueba.txt"
 texto = pr.read_text(encoding="utf-8-sig") if pr.exists() else "sin resultado"

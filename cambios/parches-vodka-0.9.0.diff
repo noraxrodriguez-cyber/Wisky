@@ -1,0 +1,23 @@
+diff --git a/crates/larp-hle/src/modules/lifecycle.rs b/crates/larp-hle/src/modules/lifecycle.rs
+index fdcf322..7a3bccf 100644
+--- a/crates/larp-hle/src/modules/lifecycle.rs
++++ b/crates/larp-hle/src/modules/lifecycle.rs
+@@ -345,6 +345,18 @@ fn end() {
+         "title: calling {}",
+         if clean { "ExitProcess" } else { "TerminateProcess" }
+     );
++    // PGO capture build only: TerminateProcess skips LLVM's exit handler, so the
++    // .profraw is written here. The rc is logged (rc=0 means it was written).
++    #[allow(unexpected_cfgs)]
++    #[cfg(larp_pgo_gen)]
++    {
++        unsafe extern "C" {
++            fn __llvm_profile_write_file() -> i32;
++        }
++        // SAFETY: this build links LLVM's profile runtime, which provides the symbol.
++        let rc = unsafe { __llvm_profile_write_file() };
++        tracing::info!(rc, "PGO: profile written");
++    }
+     larp_core::logging::shutdown();
+     if clean {
+         // SAFETY: end this process normally so the Wine host exit handlers

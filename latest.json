@@ -1,8 +1,8 @@
 {
-  "tag": "v2026.12.23.4",
-  "fecha": "2026-12-23T02:54:11.070659+01:00",
-  "notas": "WISKY Fernando v2026.12.23.4 (VODKA 0.9.0)\nMejoras del lanzador.\nSe actualiza desde el lanzador: Herramientas > Actualizar.\nCodigo fuente: https://github.com/skuza-oss/vodka (GPL-3.0); los cambios estan en este repositorio.",
-  "url": "https://raw.githubusercontent.com/noraxrodriguez-cyber/Wisky/descargas/WISKY-v2026.12.23.4.zip",
-  "tam": 51113936,
-  "sha": "FAC203BED224C952E2A35986780408B37EED87E7EC094CCE1BC83AE18C2D7056"
+  "tag": "v2026.12.23.5",
+  "fecha": "2026-12-23T15:03:20.574995+01:00",
+  "notas": "WISKY Fernando v2026.12.23.5 (VODKA 0.9.0)\nMejoras del lanzador.\nSe actualiza desde el lanzador: Herramientas > Actualizar.\nCodigo fuente: https://github.com/skuza-oss/vodka (GPL-3.0); los cambios estan en este repositorio.",
+  "url": "https://raw.githubusercontent.com/noraxrodriguez-cyber/Wisky/descargas/WISKY-v2026.12.23.5.zip",
+  "tam": 51114293,
+  "sha": "FDB7ED9EA601288AF985043CE197FF9962854B0CE51C53F14F56FD2D3D3F50B3"
 }

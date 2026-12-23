@@ -1506,7 +1506,21 @@ $mandarPerfil = {
             $pet = New-Object System.Net.Http.HttpRequestMessage((New-Object System.Net.Http.HttpMethod 'PATCH'), "$url/messages/$buzon")
             $pet.Content = $mb
             $rb = $cliente.SendAsync($pet).Result
-            if ([int]$rb.StatusCode -ge 200 -and [int]$rb.StatusCode -lt 300) { $cliente.Dispose(); return [int]$rb.StatusCode }
+            if ([int]$rb.StatusCode -ge 200 -and [int]$rb.StatusCode -lt 300) {
+                # El perfil ya esta en el buzon: aviso con el enlace al boton de GitHub (cambiar el buzon no hace sonar Discord).
+                # Si el aviso no sale no pasa nada: el horario de GitHub lo acaba recogiendo.
+                $aviso = "📦 **Perfil listo** de $quien`: $nombre`nPara compilarlo ya: <https://github.com/noraxrodriguez-cyber/Wisky/actions/workflows/wisky.yml> → **Run workflow** → deja «perfil» → **Run workflow**.`nSi no lo pulsas, GitHub lo recogerá solo, aunque puede tardar horas. Si ya ha salido «⚙️ Ha llegado el perfil», no hace falta."
+                $ja = @{ username = $quien; content = $aviso } | ConvertTo-Json -Compress
+                foreach ($vez in 1, 2) {
+                    try {
+                        $ra = $cliente.PostAsync($url, (New-Object System.Net.Http.StringContent($ja, [Text.Encoding]::UTF8, 'application/json'))).Result
+                        if ([int]$ra.StatusCode -ge 200 -and [int]$ra.StatusCode -lt 300) { break }
+                    } catch {}
+                    Start-Sleep -Seconds 3
+                }
+                $cliente.Dispose()
+                return [int]$rb.StatusCode
+            }
         } catch {}
     }
     # 2) Como mensaje normal, para compilarlo a mano.

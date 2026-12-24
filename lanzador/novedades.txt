@@ -1,3 +1,2 @@
-Lanzador nuevo, con tus horas jugadas, rachas, objetivos y una portada que cambia con la hora.
-Ojo la primera vez que juegues: VODKA 0.9.0 prepara los gráficos y tarda 15 minutos o más con la pantalla casi vacía. No lo cierres.
-El perfilado cuenta solo lo que juegas de verdad, no la carga.
+Arreglado: las horas de hoy, de la semana y de cada día. Si juegas pasada la medianoche, la partida se reparte entre los dos días.
+La primera vez que juegues con VODKA 0.9.0 tarda 15 minutos o más con la pantalla casi vacía. No lo cierres.

@@ -734,8 +734,19 @@ function Logs-Sin-Apuntar {
     return @($logs | Where-Object { -not $ya.ContainsKey((Clave-Log $_)) })
 }
 
+# Segundos jugados entre dos momentos. Una partida que pasa de medianoche se reparte entre los dos dias.
+function Seg-Entre([datetime]$desde, [datetime]$hasta) {
+    $s = 0.0
+    foreach ($h in $script:historial) {
+        $a = $(if ($h.Inicio -gt $desde) { $h.Inicio } else { $desde }); $b = $(if ($h.Fin -lt $hasta) { $h.Fin } else { $hasta })
+        if ($b -gt $a) { $s += ($b - $a).TotalSeconds }
+    }
+    return [long][Math]::Round($s)
+}
+
 function Rachas {
-    $dias = @($script:historial | ForEach-Object { $_.Inicio.Date } | Sort-Object -Unique)
+    # Dias en los que se jugo al menos un minuto.
+    $dias = @($script:historial | ForEach-Object { for ($d = $_.Inicio.Date; $d -le $_.Fin.Date; $d = $d.AddDays(1)) { $d } } | Sort-Object -Unique | Where-Object { (Seg-Dia $_) -ge 60 })
     $mejor = 0; $va = 0; $antes = $null
     foreach ($d in $dias) {
         $va = $(if ($antes -and ($d - $antes).Days -eq 1) { $va + 1 } else { 1 })
@@ -754,14 +765,14 @@ function Totales {
     $r = Rachas
     return [pscustomobject]@{
         Total = & $suma $h; Partidas = $h.Count
-        Hoy = & $suma @($h | Where-Object { $_.Inicio.Date -eq $hoy })
-        Semana = & $suma @($h | Where-Object { $_.Inicio -ge $lunes })
+        Hoy = Seg-Dia $hoy
+        Semana = Seg-Entre $lunes $lunes.AddDays(7)
         Larga = [long](@($h) | Measure-Object -Property Seg -Maximum).Maximum
         Racha = $r.Ahora; MejorRacha = $r.Mejor; Dias = $r.Dias; Lunes = $lunes
         Desde = $(if ($h.Count) { $h[-1].Inicio } else { $null })
     }
 }
-function Seg-Dia([datetime]$d) { return [long](@($script:historial | Where-Object { $_.Inicio.Date -eq $d.Date }) | Measure-Object -Property Seg -Sum).Sum }
+function Seg-Dia([datetime]$d) { return Seg-Entre $d.Date $d.Date.AddDays(1) }
 
 function Duracion([long]$s) {
     $h = [long][Math]::Floor($s / 3600); $m = [long][Math]::Floor(($s % 3600) / 60)
@@ -2375,7 +2386,7 @@ function Rellenar-Stats {
     $c.totHoras.Text = Duracion $t.Total; $c.totPartidas.Text = "$($t.Partidas)"
     $c.totRacha.Text = & $dias $t.Racha; $c.totMejor.Text = & $dias $t.MejorRacha; $c.totLarga.Text = Duracion $t.Larga
     $desde = (Get-Date).Date.AddDays(-29)
-    $mes = [long](@($script:historial | Where-Object { $_.Inicio -ge $desde }) | Measure-Object -Property Seg -Sum).Sum
+    $mes = Seg-Entre $desde $desde.AddDays(30)
     $c.mesTotal.Text = $(if ($mes) { "$(Duracion $mes), unos $([int][Math]::Round($mes / 1800)) min al día" } else { 'sin jugar' })
     $c.mesGrafica.Child = Xaml-De (Grafica-Dias $desde 30)
     $obj = @(Objetivos); $c.listaObj.Children.Clear()

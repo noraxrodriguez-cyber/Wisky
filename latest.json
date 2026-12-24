@@ -1,8 +1,8 @@
 {
-  "tag": "v2026.12.23.8",
-  "fecha": "2026-12-23T18:22:25.451904+01:00",
-  "notas": "WISKY Fernando v2026.12.23.8 (VODKA 0.9.0)\nLanzador nuevo, con tus horas jugadas, rachas, objetivos y una portada que cambia con la hora.\nOjo la primera vez que juegues: VODKA 0.9.0 prepara los gráficos y tarda 15 minutos o más con la pantalla casi vacía. No lo cierres.\nEl perfilado cuenta solo lo que juegas de verdad, no la carga.\nSe actualiza desde el lanzador: Herramientas > Actualizar.\nCodigo fuente: https://github.com/skuza-oss/vodka (GPL-3.0); los cambios estan en este repositorio.",
-  "url": "https://raw.githubusercontent.com/noraxrodriguez-cyber/Wisky/descargas/WISKY-v2026.12.23.8.zip",
-  "tam": 51326623,
-  "sha": "12A8E74EE69EFE9E5D8D727810B4AF768EB17A436F085437F611B236C47571D4"
+  "tag": "v2026.12.24.1",
+  "fecha": "2026-12-24T04:20:01.769616+01:00",
+  "notas": "WISKY Fernando v2026.12.24.1 (VODKA 0.9.0)\nArreglado: las horas de hoy, de la semana y de cada día. Si juegas pasada la medianoche, la partida se reparte entre los dos días.\nLa primera vez que juegues con VODKA 0.9.0 tarda 15 minutos o más con la pantalla casi vacía. No lo cierres.\nSe actualiza desde el lanzador: Herramientas > Actualizar.\nCodigo fuente: https://github.com/skuza-oss/vodka (GPL-3.0); los cambios estan en este repositorio.",
+  "url": "https://raw.githubusercontent.com/noraxrodriguez-cyber/Wisky/descargas/WISKY-v2026.12.24.1.zip",
+  "tam": 51326813,
+  "sha": "49CAD0A33126B0DC9F82A1DA74EE97A9C366752A3BA513593E5180570614CD45"
 }

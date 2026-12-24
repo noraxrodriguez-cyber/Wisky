@@ -1,0 +1,32 @@
+name: Captura
+on: { push: { branches: [captura] } }
+permissions: { contents: read }
+jobs:
+  fotos:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - shell: powershell
+        run: |
+          $ErrorActionPreference='Continue'
+          tzutil /s 'Romance Standard Time'; Set-Culture es-ES
+          $mal=0
+          foreach($q in @('fer','lanzador\Lanzador Vodka.ps1','18.1',1),@('mio','mio.ps1','13.2',1),@('noche','lanzador\Lanzador Vodka.ps1','22.5',1),@('vacio','mio.ps1','17.2',0)){
+            $d="C:\c\$($q[0])"; New-Item -ItemType Directory -Force "$d\bin" | Out-Null
+            Copy-Item $q[1] "$d\Lanzador Vodka.ps1"; Copy-Item lanzador\fuentes "$d\bin\fuentes" -Recurse; Copy-Item lanzador\wisky.ico "$d\bin"
+            Set-Content "$d\version.txt" 'v2026.12.23.6'
+            foreach($x in 'vodka.exe','vodka.exe.oficial'){ Set-Content "$d\bin\$x" 'x' }
+            if($q[3]){ & .\muestra.ps1 $d }
+            $env:LANZADOR_PRUEBA='1'; $env:LANZADOR_CAPTURA="$pwd\fotos\$($q[0])"; $env:LANZADOR_HORA=$q[2]
+            powershell -NoProfile -STA -ExecutionPolicy Bypass -Command "[Threading.Thread]::CurrentThread.CurrentCulture='es-ES'; & '$d\Lanzador Vodka.ps1'"
+            Get-Content "$d\lanzador-prueba.txt" -Encoding UTF8
+            if((Get-Content "$d\lanzador-prueba.txt" -TotalCount 1) -ne 'OK'){ $mal=1 }
+          }
+          $env:LANZADOR_PRUEBA=$null; $env:LANZADOR_CAPTURA=$null; $env:LANZADOR_HORA=$null
+          Write-Host '=== VIVO'; & .\vivo.ps1 'mio.ps1' "$pwd\fotos\vivo"; if($LASTEXITCODE){$mal=1}
+          exit $mal
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: fotos, path: fotos, retention-days: 1 }
